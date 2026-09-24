@@ -1,29 +1,33 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
 @import 'tailwindcss';
 
 @theme {
-  --color-brand: #54C529;
+  --color-brand: #0E1013;
   --color-brand-ink: #FFFFFF;
-  --color-brand-dark: #3FA31C;
-  --color-brand-mid: #84D777;
-  --color-brand-light: #E7F8E1;
-  --color-brand-muted: #F3F9F1;
-  --color-surface: #F4F7F3;
+  --color-brand-dark: #000000;
+  --color-brand-mid: #252830;
+  --color-brand-light: #F0F2F5;
+  --color-brand-muted: #F8F9FB;
+  --color-brand-accent: #1A5C35;
+  --color-brand-accent-light: #ECFDF5;
+  --color-surface: #F8F9FA;
   --color-card: #FFFFFF;
-  --color-ink: #0D1B10;
-  --color-charcoal: #0D1B10;
-  --color-charcoal-700: #2A3B2E;
-  --color-charcoal-500: #5B6E5E;
-  --color-charcoal-400: #7C8C7E;
-  --color-charcoal-300: #ABC1AB;
-  --color-charcoal-200: #C8D6C8;
-  --color-charcoal-100: #E2E4E3;
-  --color-charcoal-50: #F0F3F0;
+  --color-ink: #0E1013;
+  --color-charcoal: #0E1013;
+  --color-charcoal-700: #252830;
+  --color-charcoal-500: #646E7E;
+  --color-charcoal-400: #8C96A5;
+  --color-charcoal-300: #C2CAD4;
+  --color-charcoal-200: #E4E7EC;
+  --color-charcoal-100: #EEF1F4;
+  --color-charcoal-50: #F6F8FA;
   --color-amber-field: #B45309;
   --color-amber-bg: #FEF3C7;
   --color-red-field: #B91C1C;
   --color-red-bg: #FEE2E2;
-  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --color-emerald-field: #16A34A;
+  --color-emerald-bg: #ECFDF5;
+  --font-sans: 'Plus Jakarta Sans', 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'DM Mono', monospace;
 }
 
@@ -38,15 +42,15 @@ html, body, #root {
 }
 
 body {
-  font-family: 'Instrument Sans', system-ui, sans-serif;
-  background: #E2E4E3;
-  color: #0D1B10;
+  font-family: 'Plus Jakarta Sans', 'Instrument Sans', system-ui, sans-serif;
+  background: #E8ECEF;
+  color: #0E1013;
   margin: 0;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-button, input, select {
+button, input, select, textarea {
   font: inherit;
 }
 
@@ -62,11 +66,40 @@ button, input, select {
   display: none;
 }
 
-.energea-glow {
+/* Ronas IT Minimalist Travel Theme Accents */
+.travel-glow {
   background:
-    radial-gradient(ellipse 90% 50% at 50% -10%, rgba(132, 215, 119, 0.35), transparent 58%),
-    radial-gradient(ellipse 70% 40% at 100% 0%, rgba(84, 197, 41, 0.12), transparent 46%),
-    #F4F7F3;
+    radial-gradient(ellipse 90% 40% at 50% 0%, rgba(14, 16, 19, 0.04), transparent 60%),
+    #F8F9FA;
+}
+
+.dark-hero-card {
+  background: linear-gradient(145deg, #16181D 0%, #090A0C 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.35);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.glass-pill-dark {
+  background: rgba(14, 16, 19, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.map-bg {
+  background-color: #12151B;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 50%, rgba(22, 163, 74, 0.15) 0%, transparent 65%);
+  background-size: 24px 24px, 24px 24px, 100% 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -78,21 +111,40 @@ button, input, select {
   }
 }
 
-.map-bg {
-  background-color: #D7E8D2;
-  background-image:
-    linear-gradient(rgba(255,255,255,0.28) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.28) 1px, transparent 1px),
-    radial-gradient(ellipse at 30% 40%, rgba(132, 215, 119, 0.35) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 60%, rgba(84, 197, 41, 0.18) 0%, transparent 40%),
-    radial-gradient(ellipse at 50% 20%, rgba(165, 213, 160, 0.4) 0%, transparent 35%);
-  background-size: 20px 20px, 20px 20px, 100% 100%, 100% 100%, 100% 100%;
-}
-
 :focus {
   outline: none;
 }
 :focus-visible {
-  outline: 3px solid rgba(84, 197, 41, 0.45);
-  outline-offset: 3px;
+  outline: 2px solid #0E1013;
+  outline-offset: 2px;
+}
+
+/* High-Contrast Sunlight Mode for Outdoor Field Data Collection */
+.sunlight-mode {
+  --color-surface: #FFFFFF !important;
+  --color-card: #FFFFFF !important;
+  background: #FFFFFF !important;
+  color: #000000 !important;
+}
+
+.sunlight-mode .text-zinc-400,
+.sunlight-mode .text-zinc-500,
+.sunlight-mode .text-zinc-600 {
+  color: #1A1A1A !important;
+  font-weight: 600 !important;
+}
+
+.sunlight-mode .travel-glow {
+  background: #FFFFFF !important;
+}
+
+.sunlight-mode .border-zinc-100,
+.sunlight-mode .border-zinc-200,
+.sunlight-mode .border-zinc-200\/80,
+.sunlight-mode .border-black\/10 {
+  border-color: #000000 !important;
+}
+
+.sunlight-mode button {
+  font-weight: 700 !important;
 }

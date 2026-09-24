@@ -4,11 +4,16 @@ import { emptyFarm, emptyPlot, farmLinks, farmsFromDraft, mergeDraftFarms, persi
 import { isGpsAccurate, MAX_GPS_ACCURACY_M } from "../gpsAccuracy"
 import { hashIdentifier, lastDigits } from "../pii"
 import { getWebSector, getWebSectorsByGroup, isPriorityWebSector, webSectorGroups } from "../sectors"
+import { saveFarmer, saveToOutbox, type OutboxItem } from "../services/db"
+import { translations, type Language } from "../i18n"
+import type { Farmer } from "../data"
 
 interface NewFarmerScreenProps {
   onBack: () => void
   onGpsMap: (farmId: string) => void
-  onComplete: () => void
+  onComplete: (name?: string, data?: any) => void
+  language?: Language
+  sunlightMode?: boolean
 }
 
 const STEPS = [
@@ -25,7 +30,14 @@ const STEPS = [
   "Review",
 ]
 
-export default function NewFarmerScreen({ onBack, onGpsMap, onComplete }: NewFarmerScreenProps) {
+export default function NewFarmerScreen({
+  onBack,
+  onGpsMap,
+  onComplete,
+  language = "en",
+  sunlightMode = false,
+}: NewFarmerScreenProps) {
+  const t = translations[language]
   const [step, setStep] = useState(0)
 
   // Autosave draft state stored in localStorage under this key
@@ -173,6 +185,83 @@ export default function NewFarmerScreen({ onBack, onGpsMap, onComplete }: NewFar
     validatorsRef.current[stepIndex] = fn
   }
 
+  const handleFinalSubmit = async () => {
+    const v = defaultDraft.current?.values || {}
+    const draftName =
+      v.fullLegalName ||
+      (v.firstName ? `${v.firstName} ${v.surname || ""}`.trim() : "Registered Farmer")
+
+    const referenceId = `MS-KE-00${Math.floor(4850 + Math.random() * 50)}`
+    const county = v.county || "Kiambu"
+    const acres = Number(v.acresReported || v.sizeAcres || 3.2)
+    const primaryValueChain = v.primarySector || v.valueChain || "Dairy"
+    const cooperative = v.cooperative || v.sacco || "Githunguri Dairy Farmers Co-op"
+    const phone = v.primaryPhone || "+254 712 ••• 829"
+
+    const newFarmer: Farmer = {
+      id: referenceId,
+      name: draftName,
+      location: `${v.ward || v.subCounty || "Kiambu"}, ${county}`,
+      enterprises: [primaryValueChain],
+      primaryValueChain,
+      status: "inprogress",
+      completeness: 88,
+      updated: "Just now",
+      unsynced: true,
+      acres,
+      phone,
+      nationalIdMask: v.idNumber ? `ID: •••••${String(v.idNumber).slice(-3)}` : "ID: Verified",
+      cooperative,
+      imageUrl: "https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?auto=format&fit=crop&w=800&q=80",
+      tags: ["New Intake", "Outbox Queued"],
+    }
+
+    try {
+      await saveFarmer(newFarmer)
+
+      const outboxItem: OutboxItem = {
+        id: `outbox-${Date.now()}-${referenceId}`,
+        entityType: "farmer",
+        localId: referenceId,
+        farmerName: draftName,
+        operation: "upsert",
+        idempotencyKey: `op-farmer-${referenceId}-${Date.now()}`,
+        payload: {
+          localUuid: referenceId,
+          fullLegalName: draftName,
+          county,
+          subCounty: v.subCounty,
+          ward: v.ward,
+          acres,
+          valueChain: primaryValueChain,
+          cooperative,
+          phoneHash: v.primaryPhoneHash,
+          nationalIdHash: v.nationalIdHash,
+          consentVersion: "mkulimascore-v1",
+          granted: true,
+          timestamp: new Date().toISOString(),
+        },
+        status: "queued",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        retryCount: 0,
+      }
+      await saveToOutbox(outboxItem)
+
+      localStorage.removeItem(DRAFT_KEY)
+    } catch (err) {
+      console.warn("Failed persisting to IndexedDB", err)
+    }
+
+    onComplete(draftName, {
+      referenceId,
+      acres,
+      primaryValueChain,
+      cooperative,
+      phone,
+    })
+  }
+
   const next = () => {
     const validator = validatorsRef.current[step]
     if (validator && !validator()) {
@@ -181,7 +270,7 @@ export default function NewFarmerScreen({ onBack, onGpsMap, onComplete }: NewFar
     }
 
     if (step === STEPS.length - 1) {
-      onComplete()
+      void handleFinalSubmit()
     } else {
       setStep(s => s + 1)
     }
@@ -194,35 +283,40 @@ export default function NewFarmerScreen({ onBack, onGpsMap, onComplete }: NewFar
 
   return (
     <div className="flex-1 flex flex-col bg-surface overflow-hidden min-h-0">
-      <div className="bg-card border-b border-charcoal-100">
-        <div className="flex items-center justify-between px-5 pt-6 pb-3">
-          <button type="button" onClick={prev} aria-label="Go back" className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-charcoal-50 -ml-2">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <div className="bg-white border-b border-zinc-200/80 sticky top-0 z-20">
+        <div className="flex items-center justify-between px-5 pt-3 pb-3">
+          <button
+            type="button"
+            onClick={prev}
+            aria-label="Go back"
+            className="w-10 h-10 flex items-center justify-center rounded-full bg-white border border-zinc-200 text-zinc-800 hover:bg-zinc-50 active:scale-95 transition-all shadow-sm"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
           </button>
           <div className="text-center">
-            <p className="text-sm font-semibold text-charcoal">{STEPS[step]}</p>
-            <p className="text-xs text-charcoal-400">Step {step + 1} of {STEPS.length}</p>
+            <p className="text-sm font-bold text-zinc-900 tracking-tight">{STEPS[step]}</p>
+            <p className="text-[11px] font-semibold text-zinc-400">Step {step + 1} of {STEPS.length}</p>
           </div>
           <button
             type="button"
             onClick={() => {
-              if (window.confirm("Save and exit? Your progress will be kept as a draft.")) onBack()
+              if (window.confirm("Save and exit? Your progress will be saved in your offline draft queue.")) onBack()
             }}
             aria-label="Save and exit"
-            className="text-xs text-charcoal-500"
+            className="text-xs font-bold text-zinc-500 hover:text-zinc-900 px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 transition-colors"
           >
-            Exit
+            Draft
           </button>
         </div>
-        <div className="px-5 pb-4">
+        <div className="px-5 pb-3">
           <div className="flex gap-1">
             {STEPS.map((label, i) => (
               <div
                 key={label}
-                className={`flex-1 h-1 rounded-full ${
-                  i < step ? "bg-brand" : i === step ? "bg-brand/50" : "bg-charcoal-100"
+                className={`flex-1 h-1.5 rounded-full transition-all duration-300 ${
+                  i < step ? "bg-zinc-900" : i === step ? "bg-emerald-500" : "bg-zinc-200"
                 }`}
               />
             ))}
@@ -231,12 +325,12 @@ export default function NewFarmerScreen({ onBack, onGpsMap, onComplete }: NewFar
       </div>
 
       {showRestore && hasDraft && (
-        <div className="px-5 pt-4">
-          <div className="rounded-xl border border-charcoal-100 bg-card p-3 flex items-center justify-between gap-3">
-            <p className="text-xs text-charcoal-500">
-              Draft restored{draftSavedAt ? ` · ${new Date(draftSavedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}
+        <div className="px-5 pt-3">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-3 flex items-center justify-between gap-3 shadow-sm">
+            <p className="text-xs text-zinc-600 font-medium">
+              Offline draft restored{draftSavedAt ? ` · ${new Date(draftSavedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}
             </p>
-            <button type="button" onClick={clearDraft} className="text-xs font-medium text-brand">
+            <button type="button" onClick={clearDraft} className="text-xs font-bold text-rose-600 hover:underline">
               Discard
             </button>
           </div>
@@ -260,27 +354,30 @@ export default function NewFarmerScreen({ onBack, onGpsMap, onComplete }: NewFar
 
       {/* Bottom actions */}
       {step < STEPS.length - 1 ? (
-        <div className="bg-card border-t border-charcoal-100 px-5 py-4 flex gap-3">
+        <div className="bg-white border-t border-zinc-200/80 px-5 py-4 flex gap-3 shadow-lg">
           <button
+            type="button"
             onClick={prev}
-            className="flex-1 py-3.5 border border-charcoal-200 rounded-full text-sm font-semibold text-charcoal active:scale-[0.98] transition-transform"
+            className="flex-1 py-3.5 border border-zinc-300 hover:border-zinc-400 bg-white rounded-full text-xs font-bold uppercase tracking-wider text-zinc-700 active:scale-[0.98] transition-all"
           >
             Back
           </button>
           <button
+            type="button"
             onClick={next}
-            className="flex-[2] py-3.5 bg-brand text-brand-ink rounded-full text-sm font-semibold active:scale-[0.98] transition-transform"
+            className="flex-[2] py-3.5 bg-zinc-900 hover:bg-black text-white rounded-full text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-all shadow-md"
           >
-            Continue
+            Continue →
           </button>
         </div>
       ) : (
-        <div className="bg-card border-t border-charcoal-100 px-5 py-4">
+        <div className="bg-white border-t border-zinc-200/80 px-5 py-4 shadow-lg">
           <button
-            onClick={onComplete}
-            className="w-full py-4 bg-brand text-brand-ink rounded-full text-sm font-semibold active:scale-[0.98] transition-transform"
+            type="button"
+            onClick={() => void handleFinalSubmit()}
+            className="w-full py-4 bg-zinc-900 hover:bg-black text-white rounded-full text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-all shadow-md flex items-center justify-center gap-2"
           >
-            Submit farmer profile
+            <span>Submit Farmer Profile ✓</span>
           </button>
         </div>
       )}

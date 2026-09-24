@@ -3,17 +3,19 @@
 const CACHE_NAME = 'mkulimacollect-v1';
 const ASSETS_TO_CACHE = ['/index.html', '/src/main.tsx', '/src/index.css'];
 
-self.addEventListener('install', (event: any) => {
+const sw = self as any;
+
+sw.addEventListener('install', (event: any) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE)).catch(() => {}),
   );
 });
 
-self.addEventListener('activate', (event: any) => {
-  event.waitUntil(self.clients.claim());
+sw.addEventListener('activate', (event: any) => {
+  event.waitUntil(sw.clients.claim());
 });
 
-self.addEventListener('fetch', (event: any) => {
+sw.addEventListener('fetch', (event: any) => {
   const req = event.request;
   // Prefer network, fallback to cache for GET
   if (req.method !== 'GET') return;
@@ -31,9 +33,12 @@ self.addEventListener('fetch', (event: any) => {
 });
 
 // Background sync registration is done in the app when online state is regained.
-self.addEventListener('sync', (event: any) => {
-  // Placeholder: the app should implement a named tag and the service worker should postMessage to clients
+sw.addEventListener('sync', (event: any) => {
   if (event.tag === 'sync-outbox') {
-    event.waitUntil(self.clients.matchAll().then((clients) => clients.forEach((c) => c.postMessage({ type: 'SYNC_NOW' }))));
+    event.waitUntil(
+      sw.clients
+        .matchAll()
+        .then((clients: any[]) => clients.forEach((c: any) => c.postMessage({ type: 'SYNC_NOW' }))),
+    );
   }
 });

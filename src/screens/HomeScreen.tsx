@@ -1,72 +1,236 @@
-﻿import { agent, attentionItems, workSummary } from "../data"
+import { useState, useEffect } from "react"
+import { agent, attentionItems, valueChains, workSummary } from "../data"
 import StatusChip from "../components/StatusChip"
+import Badge from "../components/Badge"
+import { getAllFarmers } from "../services/db"
+import { translations, type Language } from "../i18n"
+import type { Farmer } from "../data"
 
 interface HomeScreenProps {
   isOffline: boolean
+  language?: Language
+  sunlightMode?: boolean
+  outboxCount?: number
   onNavigateSync: () => void
   onCollect: () => void
+  onSelectFarmer: (id: string) => void
 }
 
-export default function HomeScreen({ isOffline, onNavigateSync, onCollect }: HomeScreenProps) {
+export default function HomeScreen({
+  isOffline,
+  language = "en",
+  sunlightMode = false,
+  outboxCount = 0,
+  onNavigateSync,
+  onCollect,
+  onSelectFarmer,
+}: HomeScreenProps) {
+  const t = translations[language]
+  const [selectedChain, setSelectedChain] = useState("all")
+  const [farmerList, setFarmerList] = useState<Farmer[]>([])
+
+  useEffect(() => {
+    void getAllFarmers().then(setFarmerList)
+  }, [])
+
   const progress = Math.round((workSummary.doneToday / Math.max(workSummary.assignedToday, 1)) * 100)
 
+  const activeFarmers = farmerList.filter(f =>
+    selectedChain === "all" ? true : f.primaryValueChain.toLowerCase() === selectedChain
+  )
+
   return (
-    <div className="flex-1 overflow-y-auto scroll-hidden energea-glow pb-4">
-      <header className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-2 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-brand">Field desk</p>
-          <h1 className="text-[28px] font-semibold text-charcoal tracking-tight mt-1 leading-tight">{agent.name}</h1>
-          <p className="text-sm text-charcoal-500 mt-1">{agent.cluster}</p>
+    <div className={`flex-1 overflow-y-auto scroll-hidden pb-28 ${sunlightMode ? "bg-white" : "travel-glow"}`}>
+      {/* Top Header */}
+      <header className="px-5 pt-3 pb-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <img
+            src={agent.avatarUrl}
+            alt={agent.name}
+            className={`w-11 h-11 rounded-full object-cover shadow-sm ${
+              sunlightMode ? "border-2 border-black" : "border border-zinc-200"
+            }`}
+          />
+          <div className="min-w-0">
+            <p className={`text-[10px] font-bold uppercase tracking-[0.2em] ${sunlightMode ? "text-zinc-800" : "text-zinc-400"}`}>
+              {t.fieldOfficer} · Kiambu
+            </p>
+            <h1 className="text-[20px] font-bold text-zinc-900 tracking-[-0.02em] leading-tight truncate">
+              {agent.name}
+            </h1>
+          </div>
         </div>
         <StatusChip isOffline={isOffline} onClick={onNavigateSync} />
       </header>
 
-      <div className="px-5 py-5 flex flex-col gap-4">
-        <section className="relative overflow-hidden rounded-[28px] bg-ink p-5">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-brand/30 blur-3xl" />
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-brand-mid">Today</p>
-          <p className="text-[56px] font-semibold text-white leading-none tracking-tight mt-3">
-            {workSummary.doneToday}
-            <span className="text-2xl text-white/40 font-medium">/{workSummary.assignedToday}</span>
-          </p>
-          <div className="mt-5 h-1.5 rounded-full bg-white/15 overflow-hidden">
-            <div className="h-full rounded-full bg-brand" style={{ width: `${progress}%` }} />
+      <div className="px-5 flex flex-col gap-5 mt-2">
+        {/* Ronas IT Signature Dark Luxury Hero Card */}
+        <section
+          className={`relative overflow-hidden rounded-[30px] p-6 text-white transition-all ${
+            sunlightMode ? "bg-black border-2 border-black" : "dark-hero-card"
+          }`}
+        >
+          <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-emerald-500/20 blur-3xl" />
+          
+          <div className="flex items-center justify-between mb-4">
+            <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-zinc-400">
+              {t.quickStats}
+            </span>
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-400 border border-white/10">
+              {progress}% {t.done}
+            </span>
           </div>
-          <p className="text-sm text-white/65 mt-3">
-            {attentionItems.length} records need attention before sync
-          </p>
-          <button
-            type="button"
-            onClick={onCollect}
-            className="mt-5 w-full bg-brand text-brand-ink rounded-full py-3.5 px-4 text-sm font-semibold active:scale-[0.98]"
-          >
-            Start collection
-          </button>
+
+          <div className="flex items-baseline gap-2">
+            <span className="text-[52px] font-bold tracking-tight leading-none text-white">
+              {workSummary.doneToday}
+            </span>
+            <span className="text-2xl text-zinc-400 font-medium">/{workSummary.assignedToday}</span>
+            <span className="text-xs text-zinc-400 ml-2 font-medium">{t.registeredToday}</span>
+          </div>
+
+          <div className="mt-4 h-2 rounded-full bg-white/10 overflow-hidden p-0.5">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between mt-5 pt-3 border-t border-white/10">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <span className="text-xs text-zinc-300 font-medium">
+                {outboxCount > 0 ? `${outboxCount} ${t.pendingSync}` : t.syncHealth}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onCollect}
+              className="bg-white text-zinc-950 hover:bg-zinc-100 font-bold text-xs py-2.5 px-4 rounded-full active:scale-95 transition-all shadow-md flex items-center gap-1.5"
+            >
+              <span>+ {t.registerFarmerBtn}</span>
+            </button>
+          </div>
         </section>
 
-        <section className={`rounded-[24px] p-4 border ${isOffline ? "bg-amber-bg border-amber-field/30" : "bg-card border-charcoal-100"}`}>
-          <p className="text-sm font-semibold text-charcoal">
-            {isOffline ? "Working offline" : `${workSummary.queued} records waiting to sync`}
-          </p>
-          <p className="text-sm text-charcoal-500 mt-1">
-            {isOffline
-              ? "Drafts stay on this device until you are back online."
-              : "Open Sync when you have a connection."}
-          </p>
-          <button
-            type="button"
-            onClick={onNavigateSync}
-            className="mt-3 text-sm font-semibold text-brand"
-          >
-            Open sync
-          </button>
-        </section>
-
+        {/* Value Chain Categories */}
         <section>
-          <h2 className="text-[11px] font-semibold text-charcoal-500 uppercase tracking-[0.16em] mb-3">Needs attention</h2>
-          <div className="bg-card border border-charcoal-100 rounded-[24px] divide-y divide-charcoal-100">
-            {attentionItems.map(item => (
-              <p key={item} className="px-4 py-3.5 text-sm text-charcoal">{item}</p>
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className={`text-xs font-bold uppercase tracking-[0.16em] ${sunlightMode ? "text-zinc-800" : "text-zinc-400"}`}>
+              {t.primaryValueChain}
+            </h2>
+            <span className="text-[11px] font-semibold text-zinc-600">{farmerList.length} Registered</span>
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto scroll-hidden -mx-5 px-5 pb-1">
+            {valueChains.map(chain => {
+              const active = selectedChain === chain.id
+              return (
+                <button
+                  key={chain.id}
+                  type="button"
+                  onClick={() => setSelectedChain(chain.id)}
+                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 active:scale-95 ${
+                    active
+                      ? "bg-zinc-900 text-white shadow-sm"
+                      : sunlightMode
+                      ? "bg-white border-2 border-black text-black hover:bg-zinc-100"
+                      : "bg-white border border-zinc-200/80 text-zinc-700 hover:bg-zinc-50"
+                  }`}
+                >
+                  <span>{chain.icon}</span>
+                  <span>{chain.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Attention Items Banner */}
+        {attentionItems.length > 0 && (
+          <section
+            className={`rounded-[26px] p-4 border transition-all ${
+              sunlightMode
+                ? "bg-white border-2 border-black text-black"
+                : "bg-amber-50/80 border-amber-200/80 text-amber-900"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                Action Items Needed
+              </span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200/70 text-amber-900">
+                {attentionItems.length}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2">
+              {attentionItems.slice(0, 2).map((item, i) => (
+                <div key={i} className="flex items-center justify-between text-xs">
+                  <span className="font-semibold">{item.title}</span>
+                  <span className="text-[11px] opacity-80">{item.urgency}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Recent Farmer Records */}
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className={`text-xs font-bold uppercase tracking-[0.16em] ${sunlightMode ? "text-zinc-800" : "text-zinc-400"}`}>
+              {t.recentFarmers}
+            </h2>
+            <button
+              type="button"
+              onClick={onNavigateSync}
+              className="text-xs font-bold text-zinc-900 hover:text-black flex items-center gap-1"
+            >
+              <span>{t.syncCenterBtn}</span>
+              <span>›</span>
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {activeFarmers.slice(0, 5).map(farmer => (
+              <div
+                key={farmer.id}
+                onClick={() => onSelectFarmer(farmer.id)}
+                className={`rounded-[24px] p-4 flex items-center justify-between gap-3 shadow-sm hover:shadow-md transition-shadow cursor-pointer ${
+                  sunlightMode ? "bg-white border-2 border-black text-black" : "bg-white border border-zinc-200/80 text-zinc-900"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={farmer.imageUrl}
+                    alt={farmer.name}
+                    className="w-12 h-12 rounded-2xl object-cover border border-zinc-100 shadow-sm shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs font-bold truncate">{farmer.name}</p>
+                      {farmer.unsynced && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                          Outbox
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-zinc-500 mt-0.5 truncate">{farmer.location}</p>
+                    <div className="flex items-center gap-1.5 mt-1.5">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700">
+                        {farmer.primaryValueChain}
+                      </span>
+                      <span className="text-[10px] text-zinc-400 font-mono">{farmer.acres} ac</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <div className="flex items-center gap-1 justify-end">
+                    <span className="font-mono text-xs font-bold text-zinc-900">{farmer.completeness}%</span>
+                  </div>
+                  <p className="text-[10px] text-zinc-400 mt-1">{farmer.updated}</p>
+                </div>
+              </div>
             ))}
           </div>
         </section>

@@ -114,31 +114,118 @@ def init_pipeline() -> None:
         db.close()
 
 
+REAL_OFFICERS = [
+    {
+        "email": "francis.o@mkulima",
+        "password": "dev-password",
+        "full_name": "Francis O.",
+        "institution_id": 1,
+        "institution_name": "Kiambu Agribusiness Network",
+        "role_name": "LEAD_FIELD_OFFICER",
+    },
+    {
+        "email": "sarah.mwangi@mkulimacollect.com",
+        "password": "Collector#2026!",
+        "full_name": "Sarah Mwangi",
+        "institution_id": 1,
+        "institution_name": "Kiambu Agribusiness Network",
+        "role_name": "FIELD_AGENT",
+    },
+    {
+        "email": "joseph.karanja@mkulimacollect.com",
+        "password": "Collector#2026!",
+        "full_name": "Joseph Karanja",
+        "institution_id": 1,
+        "institution_name": "Nakuru Farmers Federation",
+        "role_name": "FIELD_AGENT",
+    },
+    {
+        "email": "agatha.wanjiku@mkulimacollect.com",
+        "password": "Collector#2026!",
+        "full_name": "Agatha Wanjiku",
+        "institution_id": 1,
+        "institution_name": "Murang'a Cooperative Union",
+        "role_name": "FIELD_AGENT",
+    },
+    {
+        "email": "david.kiprop@mkulimacollect.com",
+        "password": "Collector#2026!",
+        "full_name": "David Kiprop",
+        "institution_id": 1,
+        "institution_name": "Uasin Gishu Grain Producers",
+        "role_name": "FIELD_AGENT",
+    },
+]
+
+
 def seed(db: Session) -> None:
-    agent = db.scalar(select(Agent).where(Agent.email == settings.seed_agent_email))
-    if agent is None:
-        agent = Agent(
-            email=settings.seed_agent_email,
-            password=hash_password(settings.seed_agent_password),
-            full_name=settings.seed_agent_name,
-            institution_id=settings.seed_institution_id,
-            institution_name=settings.seed_institution_name,
-            role_name="FIELD_AGENT",
-        )
-        db.add(agent)
-        db.flush()
-    if db.get(MobileTask, "task-dev-001") is None:
-        db.add(
-            MobileTask(
-                id="task-dev-001",
-                agent_id=agent.id,
-                type="GPS",
-                priority="HIGH",
-                title="Map farm boundary",
-                detail="Capture GPS boundary for a dairy enterprise",
-                due_date=datetime.now(timezone.utc).date().isoformat(),
+    for item in REAL_OFFICERS:
+        existing = db.scalar(select(Agent).where(Agent.email == item["email"]))
+        if existing is None:
+            new_agent = Agent(
+                email=item["email"],
+                password=hash_password(item["password"]),
+                full_name=item["full_name"],
+                institution_id=item["institution_id"],
+                institution_name=item["institution_name"],
+                role_name=item["role_name"],
             )
-        )
+            db.add(new_agent)
+            db.flush()
+        else:
+            existing.password = hash_password(item["password"])
+            existing.full_name = item["full_name"]
+            existing.institution_name = item["institution_name"]
+            existing.role_name = item["role_name"]
+
+
+class CreateAgentRequest(BaseModel):
+    email: str
+    password: str
+    full_name: str
+    institution_id: int = 1
+    institution_name: str = "Kiambu Agribusiness Network"
+    role_name: str = "FIELD_AGENT"
+
+
+@app.post("/api/v1/auth/agents")
+def register_agent(body: CreateAgentRequest, db: Session = Depends(get_db)) -> dict:
+    existing = db.scalar(select(Agent).where(Agent.email == body.email))
+    if existing:
+        existing.password = hash_password(body.password)
+        existing.full_name = body.full_name
+        existing.institution_id = body.institution_id
+        existing.institution_name = body.institution_name
+        existing.role_name = body.role_name
+        db.commit()
+        return {"ok": True, "action": "updated", "agent_id": existing.id, "email": existing.email, "name": existing.full_name}
+    agent = Agent(
+        email=body.email,
+        password=hash_password(body.password),
+        full_name=body.full_name,
+        institution_id=body.institution_id,
+        institution_name=body.institution_name,
+        role_name=body.role_name,
+    )
+    db.add(agent)
+    db.commit()
+    return {"ok": True, "action": "created", "agent_id": agent.id, "email": agent.email, "name": agent.full_name}
+
+
+@app.get("/api/v1/auth/agents")
+def list_agents(db: Session = Depends(get_db)) -> list[dict]:
+    agents = db.scalars(select(Agent)).all()
+    return [
+        {
+            "id": a.id,
+            "email": a.email,
+            "full_name": a.full_name,
+            "institution_id": a.institution_id,
+            "institution_name": a.institution_name,
+            "role_name": a.role_name,
+        }
+        for a in agents
+    ]
 
 
 @app.get("/health")
