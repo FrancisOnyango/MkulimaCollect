@@ -112,11 +112,10 @@ export default function App() {
             : "bg-surface sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.18)] sm:border sm:border-black/10"
         }`}
       >
-        {/* iOS-Style Field Top Control Bar */}
+        {/* Top status bar */}
         <div className="shrink-0 h-11 px-5 pt-1.5 flex items-center justify-between z-30 bg-transparent border-b border-black/5">
           <div className="flex items-center gap-2">
             <span className="text-[12px] font-bold tracking-tight text-zinc-900">09:41</span>
-            {/* Quick Online/Offline Pill */}
             <button
               type="button"
               onClick={() => setIsOffline(o => !o)}
@@ -127,22 +126,19 @@ export default function App() {
               }`}
             >
               <span className={`w-1.5 h-1.5 rounded-full ${isOffline ? "bg-amber-600" : "bg-emerald-600"}`} />
-              {isOffline ? "Offline" : "Sync On"}
+              {isOffline ? (language === "sw" ? "Nje" : "Offline") : (language === "sw" ? "Mtandaoni" : "Live")}
             </button>
           </div>
 
-          {/* Center Dynamic Island / Notch */}
           <div className="w-16 h-3.5 bg-zinc-900 rounded-full flex items-center justify-end px-1.5">
             <span className="w-1 h-1 rounded-full bg-emerald-400" />
           </div>
 
-          {/* Quick Ergonomic Toggles: Sunlight & Language */}
           <div className="flex items-center gap-1.5 pointer-events-auto">
-            {/* Sunlight Mode Toggle */}
             <button
               type="button"
               onClick={toggleSunlight}
-              title={sunlightMode ? "Normal Theme" : "Sunlight High-Contrast Mode"}
+              title={t.sunlightMode}
               className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 transition-all ${
                 sunlightMode
                   ? "bg-black text-white border-2 border-black"
@@ -150,15 +146,12 @@ export default function App() {
               }`}
             >
               <span>{sunlightMode ? "☀️" : "🕶️"}</span>
-              <span className="hidden xs:inline">{sunlightMode ? "Sun" : "Normal"}</span>
             </button>
-
-            {/* Language Toggle (EN / SW) */}
             <button
               type="button"
               onClick={toggleLanguage}
               title="Toggle English / Kiswahili"
-              className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-900 text-white hover:bg-black uppercase tracking-wider shadow-sm transition-all"
+              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-white hover:bg-black uppercase tracking-wider shadow-sm transition-all"
             >
               {language === "en" ? "SW" : "EN"}
             </button>
@@ -263,6 +256,7 @@ export default function App() {
           <div className="absolute bottom-5 inset-x-5 z-30 pointer-events-auto">
             <BottomNav
               activeTab={tab}
+              language={language}
               onTabChange={next => goMain(next)}
               onCollect={() => setScreen({ id: "new-farmer" })}
             />

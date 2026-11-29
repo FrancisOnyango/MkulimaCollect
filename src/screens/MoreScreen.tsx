@@ -36,8 +36,7 @@ export default function MoreScreen({
   return (
     <div className={`flex-1 overflow-y-auto scroll-hidden pb-28 ${sunlightMode ? "bg-white" : "bg-surface"}`}>
       <ScreenHeader
-        title="Settings & Tools"
-        subtitle="Field Agent Operations Desk"
+        title={t.more}
         trailing={<StatusChip isOffline={isOffline} onClick={onSync} />}
       />
 
@@ -80,7 +79,7 @@ export default function MoreScreen({
               <span className="text-lg p-2 bg-zinc-100 rounded-xl">☀️</span>
               <div>
                 <p className="text-xs font-bold text-zinc-900">{t.sunlightMode}</p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">High-contrast monochrome for outdoor surveys</p>
+                <p className="text-[11px] text-zinc-400 mt-0.5">{t.outdoorMode}</p>
               </div>
             </div>
             <button
@@ -121,9 +120,9 @@ export default function MoreScreen({
             <div className="flex items-center gap-3">
               <span className="text-lg p-2 bg-zinc-100 rounded-xl">📡</span>
               <div>
-                <p className="text-xs font-bold text-zinc-900">Field Connectivity Mode</p>
+                <p className="text-xs font-bold text-zinc-900">{t.network}</p>
                 <p className="text-[11px] text-zinc-400 mt-0.5">
-                  {isOffline ? "Offline (local IndexedDB outbox)" : "Online (Direct sync to cloud)"}
+                  {isOffline ? t.offlineActive : t.onlineActive}
                 </p>
               </div>
             </div>
@@ -149,7 +148,7 @@ export default function MoreScreen({
               <span className="text-lg p-2 bg-zinc-100 rounded-xl">🔄</span>
               <div>
                 <p className="text-xs font-bold text-zinc-900">{t.syncCenterTitle}</p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">View outbox payloads and staging queue</p>
+                <p className="text-[11px] text-zinc-400 mt-0.5">{t.manageSync}</p>
               </div>
             </div>
             <span className="text-zinc-400">›</span>
@@ -163,8 +162,8 @@ export default function MoreScreen({
           }`}
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="font-bold text-[10px] uppercase tracking-wider text-zinc-500">Device Hardware Audit</span>
-            <span className="font-mono text-[10px] text-emerald-700 font-bold">✓ Audit Pass</span>
+            <span className="font-bold text-[10px] uppercase tracking-wider text-zinc-500">{t.deviceInfo}</span>
+            <span className="font-mono text-[10px] text-emerald-700 font-bold">✓</span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-[11px]">
             <div>
@@ -194,7 +193,7 @@ export default function MoreScreen({
           onClick={onSignOut}
           className="w-full py-4 rounded-full border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 font-bold text-xs uppercase tracking-wider active:scale-95 transition-all shadow-sm"
         >
-          End Field Shift & Sign Out
+          {t.signOut}
         </button>
       </div>
     </div>

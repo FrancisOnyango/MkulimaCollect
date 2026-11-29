@@ -94,14 +94,14 @@ export default function LoginScreen({ onLogin }: LoginScreenProps) {
           MkulimaCollect
         </h1>
         <p className="text-zinc-500 text-xs mt-2 leading-relaxed max-w-[320px]">
-          Enterprise field data collection & geospatial survey tool. Operates fully offline in rural areas.
+          Field data collection for agribusiness officers.
         </p>
       </div>
 
       {/* Roster Quick Selector */}
       <div className="my-4">
         <label className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400 mb-2 block">
-          Authorized Field Officers Roster
+          Officers
         </label>
         <div className="flex gap-2 overflow-x-auto scroll-hidden -mx-6 px-6 pb-1">
           {ROSTER.map(officer => {
@@ -158,7 +158,7 @@ export default function LoginScreen({ onLogin }: LoginScreenProps) {
             htmlFor="agent-password"
             className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400 mb-1.5 block"
           >
-            Access Secret
+            Password
           </label>
           <div className="relative">
             <input
@@ -206,19 +206,16 @@ export default function LoginScreen({ onLogin }: LoginScreenProps) {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
               </svg>
-              <span>Verifying Field Credentials…</span>
+              <span>Signing in…</span>
             </>
           ) : (
-            <span>Start Field Shift →</span>
+            <span>Sign In</span>
           )}
         </button>
       </form>
 
-      {/* Security Footer Note */}
       <div className="pt-2 text-center">
-        <p className="text-[11px] text-zinc-400">
-          Target API: <span className="font-mono text-zinc-600">staging-api.mkulimascore.com</span>
-        </p>
+        <p className="text-[11px] text-zinc-400">MkulimaScore · Secure Field App</p>
       </div>
     </div>
   )

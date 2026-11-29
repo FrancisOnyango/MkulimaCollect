@@ -205,10 +205,10 @@ export default function SyncScreen({
               </div>
               <div>
                 <p className={`text-xs font-bold ${sunlightMode ? "text-black" : isOffline ? "text-amber-900" : "text-zinc-900"}`}>
-                  {isOffline ? "Offline — Durable Outbox Active" : "Staging API Connected"}
+                  {isOffline ? t.offlineActive : t.onlineActive}
                 </p>
                 <p className={`text-[11px] mt-0.5 ${sunlightMode ? "text-zinc-700" : "text-zinc-500"}`}>
-                  {isOffline ? "IndexedDB queue preserving all mutations" : "Idempotent batch sync enabled"}
+                  {isOffline ? t.forceOfflineNotice : "staging-api.mkulimascore.com"}
                 </p>
               </div>
             </div>
@@ -219,7 +219,7 @@ export default function SyncScreen({
                 sunlightMode ? "bg-black text-white" : "bg-zinc-100 hover:bg-zinc-200 text-zinc-800"
               }`}
             >
-              {isOffline ? "Go Online" : "Simulate Offline"}
+              {isOffline ? (language === "sw" ? "Mtandaoni" : "Go Online") : (language === "sw" ? "Nje ya Mtandao" : "Go Offline")}
             </button>
           </div>
         </section>
@@ -242,7 +242,7 @@ export default function SyncScreen({
               <span>{t.syncing}</span>
             </>
           ) : isOffline ? (
-            <span>Connect Network to Sync</span>
+            <span>{language === "sw" ? "Unganisha Mtandao" : "Connect to Sync"}</span>
           ) : pendingCount === 0 ? (
             <span>✓ {t.allSyncedNotice}</span>
           ) : (
@@ -253,7 +253,7 @@ export default function SyncScreen({
         {syncSuccess && (
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2 text-emerald-800 text-xs font-bold">
             <span>✓</span>
-            <span>Batch received by staging — awaiting server validation</span>
+            <span>{t.allSyncedNotice}</span>
           </div>
         )}
 
@@ -271,10 +271,10 @@ export default function SyncScreen({
         <div>
           <div className="flex items-center justify-between mb-2">
             <h3 className={`text-xs font-bold uppercase tracking-[0.16em] ${sunlightMode ? "text-zinc-800" : "text-zinc-400"}`}>
-              Recent Submissions
+              {language === "sw" ? "Maombi ya Hivi Karibuni" : "Submissions"}
             </h3>
             <span className={`text-[11px] font-semibold ${sunlightMode ? "text-zinc-700" : "text-zinc-500"}`}>
-              {items.length} operations
+              {items.length} {language === "sw" ? "rekodi" : "records"}
             </span>
           </div>
 
@@ -287,9 +287,9 @@ export default function SyncScreen({
                   <polyline points="20 6 9 17 4 12"/>
                 </svg>
               </div>
-              <p className="text-xs font-bold text-zinc-800">Outbox is Clean</p>
+              <p className="text-xs font-bold text-zinc-800">{t.allSyncedNotice}</p>
               <p className="text-[11px] text-zinc-500 max-w-[220px] leading-relaxed text-center">
-                Registered farmer records will appear here before server acknowledgement.
+                {language === "sw" ? "Rekodi zote zimetumwa kwa seva." : "All records sent to server."}
               </p>
             </div>
           ) : (
@@ -343,7 +343,7 @@ export default function SyncScreen({
           <div className="bg-white rounded-[32px] p-6 w-full max-w-sm max-h-[75vh] flex flex-col shadow-2xl border border-zinc-200">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100 mb-3">
               <div>
-                <h4 className="text-sm font-bold text-zinc-900">Outbox Audit</h4>
+                <h4 className="text-sm font-bold text-zinc-900">{language === "sw" ? "Maelezo" : "Record Detail"}</h4>
                 <p className="text-[10px] text-zinc-500 font-mono">{selectedItem.id}</p>
               </div>
               <button

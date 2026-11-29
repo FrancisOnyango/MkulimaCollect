@@ -40,7 +40,7 @@ export default function HomeScreen({
 
   const hour = new Date().getHours()
   const greeting = hour < 12
-    ? (language === "sw" ? "Habari ya asubuhi" : "Good morning")
+    ? (language === "sw" ? "Habari za asubuhi" : "Good morning")
     : hour < 17
     ? (language === "sw" ? "Habari za mchana" : "Good afternoon")
     : (language === "sw" ? "Habari za jioni" : "Good evening")
@@ -88,7 +88,7 @@ export default function HomeScreen({
           <div className="flex items-start justify-between mb-4">
             <div>
               <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-zinc-400">
-                {language === "sw" ? "Kazi za Leo" : "Today's Assignments"}
+                {t.todaysAssignments}
               </p>
               <div className="flex items-baseline gap-2 mt-1">
                 <span className="text-[52px] font-bold tracking-tight leading-none text-white">{done}</span>
@@ -96,8 +96,8 @@ export default function HomeScreen({
               </div>
               <p className="text-xs text-zinc-400 mt-1 font-medium">
                 {remaining > 0
-                  ? `${remaining} ${language === "sw" ? "zimebaki" : "visits remaining"}`
-                  : (language === "sw" ? "Kazi zote zimekamilika" : "All visits complete")}
+                  ? `${remaining} ${t.visitsRemaining}`
+                  : t.allVisitsComplete}
               </p>
             </div>
             <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
@@ -124,7 +124,7 @@ export default function HomeScreen({
               className="bg-white text-zinc-950 hover:bg-zinc-100 font-bold text-[11px] py-2.5 px-3.5 rounded-2xl active:scale-95 transition-all shadow-md flex items-center gap-2"
             >
               <span className="text-base">+</span>
-              <span>{language === "sw" ? "Kusanya data" : "Collect data"}</span>
+              <span>{t.collectData}</span>
             </button>
             <button
               type="button"
@@ -134,8 +134,8 @@ export default function HomeScreen({
               <span className={`w-2 h-2 rounded-full ${outboxCount > 0 ? "bg-amber-400 animate-pulse" : "bg-emerald-400"}`} />
               <span>
                 {outboxCount > 0
-                  ? `${outboxCount} ${language === "sw" ? "subiri" : "pending"}`
-                  : (language === "sw" ? "Kituo cha sync" : "Sync centre")}
+                  ? `${outboxCount} ${t.itemsInQueue}`
+                  : t.syncCenterBtn}
               </span>
             </button>
           </div>
@@ -146,7 +146,7 @@ export default function HomeScreen({
           <section className={`rounded-[22px] p-4 border ${sunlightMode ? "bg-white border-2 border-black" : "bg-amber-50/80 border-amber-200/80"}`}>
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-                {language === "sw" ? "Vitendo Vinavyohitajika" : "Action Items Needed"}
+                {t.activeTasks}
               </span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200/70 text-amber-900">
                 {attentionItems.length}
@@ -173,7 +173,7 @@ export default function HomeScreen({
             <h2 className={`text-xs font-bold uppercase tracking-[0.16em] ${sunlightMode ? "text-zinc-800" : "text-zinc-400"}`}>
               {t.primaryValueChain}
             </h2>
-            <span className="text-[11px] font-semibold text-zinc-500">{farmerList.length} Registered</span>
+            <span className="text-[11px] font-semibold text-zinc-500">{farmerList.length} {t.farmers}</span>
           </div>
           <div className="flex gap-2 overflow-x-auto scroll-hidden -mx-5 px-5 pb-1">
             {valueChains.map(chain => {
@@ -199,13 +199,13 @@ export default function HomeScreen({
           </div>
         </section>
 
-        {/* Quick Shortcuts */}
+        {/* Shortcuts Grid */}
         <section className="grid grid-cols-2 gap-2.5">
           {[
-            { label: language === "sw" ? "Muundo Mpya" : "New Collection", sub: language === "sw" ? "Idhini & Wasifu" : "Consent & baseline", icon: "📋", action: onCollect },
-            { label: language === "sw" ? "Ramani GPS" : "GPS Survey", sub: language === "sw" ? "Mipaka ya shamba" : "Walk farm boundary", icon: "🛰️", action: onCollect },
-            { label: language === "sw" ? "Ukaguzi wa Uzalishaji" : "Production Audit", sub: language === "sw" ? "Maziwa / Mavuno" : "Yields & deliveries", icon: "📊", action: onCollect },
-            { label: language === "sw" ? "Ushahidi" : "Evidence Capture", sub: language === "sw" ? "Risiti na stakabadhi" : "Receipts & slips", icon: "📷", action: onCollect },
+            { label: t.newCollection, sub: language === "sw" ? "Idhini & wasifu" : "Consent & baseline", icon: "📋", action: onCollect },
+            { label: t.gpsSurvey, sub: language === "sw" ? "Mipaka ya shamba" : "Walk farm boundary", icon: "🛰️", action: onCollect },
+            { label: t.productionAudit, sub: language === "sw" ? "Maziwa / mavuno" : "Yields & deliveries", icon: "📊", action: onCollect },
+            { label: t.evidenceCapture, sub: language === "sw" ? "Risiti na stakabadhi" : "Receipts & slips", icon: "📷", action: onCollect },
           ].map(item => (
             <button
               key={item.label}
@@ -246,8 +246,8 @@ export default function HomeScreen({
               </p>
               <p className="text-[11px] text-zinc-500 leading-relaxed max-w-[200px]">
                 {language === "sw"
-                  ? "Bonyeza + kusanya data kuanza usajili wa wakulima"
-                  : "Tap + Collect data to begin farmer registration"}
+                  ? "Bonyeza + kusanya data kuanza usajili"
+                  : "Tap + to begin farmer registration"}
               </p>
               <button
                 type="button"
@@ -278,7 +278,7 @@ export default function HomeScreen({
                         <p className="text-xs font-bold truncate">{farmer.name}</p>
                         {farmer.unsynced && (
                           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                            Outbox
+                            {t.pendingSync}
                           </span>
                         )}
                       </div>

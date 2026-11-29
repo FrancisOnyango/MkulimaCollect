@@ -1,7 +1,10 @@
+import { translations, type Language } from "../i18n"
+
 type Tab = "home" | "farmers" | "tasks" | "more"
 
 interface BottomNavProps {
   activeTab: Tab
+  language?: Language
   onTabChange: (tab: Tab) => void
   onCollect: () => void
 }
@@ -35,7 +38,9 @@ const MoreIcon = () => (
   </svg>
 )
 
-export default function BottomNav({ activeTab, onTabChange, onCollect }: BottomNavProps) {
+export default function BottomNav({ activeTab, language = "en", onTabChange, onCollect }: BottomNavProps) {
+  const t = translations[language]
+
   const tabItem = (id: Tab, Icon: React.FC, label: string) => {
     const active = activeTab === id
     return (
@@ -58,14 +63,13 @@ export default function BottomNav({ activeTab, onTabChange, onCollect }: BottomN
 
   return (
     <nav className="flex items-center justify-between bg-[#0E1013] border border-white/10 rounded-full p-1.5 shadow-[0_16px_36px_rgba(0,0,0,0.32)]">
-      {tabItem("home", HomeIcon, "Explore")}
-      {tabItem("farmers", FarmersIcon, "Farmers")}
+      {tabItem("home", HomeIcon, t.home)}
+      {tabItem("farmers", FarmersIcon, t.farmers)}
 
-      {/* Center Floating Action Button */}
       <div className="px-1">
         <button
           type="button"
-          aria-label="New Farmer Collection"
+          aria-label={t.registerFarmerBtn}
           onClick={onCollect}
           className="w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.4)] active:scale-90 transition-transform"
         >
@@ -75,8 +79,8 @@ export default function BottomNav({ activeTab, onTabChange, onCollect }: BottomN
         </button>
       </div>
 
-      {tabItem("tasks", TasksIcon, "Missions")}
-      {tabItem("more", MoreIcon, "Profile")}
+      {tabItem("tasks", TasksIcon, t.tasks)}
+      {tabItem("more", MoreIcon, t.more)}
     </nav>
   )
 }
