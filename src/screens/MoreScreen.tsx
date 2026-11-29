@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { agent, workSummary } from "../data"
+import { agent } from "../data"
 import ScreenHeader from "../components/ScreenHeader"
 import StatusChip from "../components/StatusChip"
 import { getDeviceTelemetry } from "../services/api"
@@ -29,169 +29,190 @@ export default function MoreScreen({
   const t = translations[language]
   const [telemetry, setTelemetry] = useState<{ batteryLevel?: number; isCharging?: boolean } | null>(null)
 
-  useEffect(() => {
-    void getDeviceTelemetry().then(setTelemetry)
-  }, [])
+  useEffect(() => { void getDeviceTelemetry().then(setTelemetry) }, [])
+
+  const cardStyle = sunlightMode
+    ? { background: "#fff", border: "2px solid #000" }
+    : { background: "#111420", border: "1px solid rgba(255,255,255,0.08)" }
+
+  const divStyle = sunlightMode
+    ? { borderColor: "#000" }
+    : { borderColor: "rgba(255,255,255,0.07)" }
+
+  const Row = ({
+    icon, label, sub, action, danger = false
+  }: { icon: string; label: string; sub?: string; action?: React.ReactNode; danger?: boolean }) => (
+    <div className="p-4 flex items-center justify-between gap-3" style={{ borderBottom: `1px solid ${sunlightMode ? "#000" : "rgba(255,255,255,0.07)"}` }}>
+      <div className="flex items-center gap-3 min-w-0">
+        <span
+          className="text-lg p-2 rounded-xl shrink-0"
+          style={{ background: sunlightMode ? "#f4f4f4" : "rgba(255,255,255,0.08)" }}
+        >{icon}</span>
+        <div className="min-w-0">
+          <p className={`text-xs font-bold ${sunlightMode ? (danger ? "text-red-700" : "text-black") : (danger ? "text-rose-400" : "text-white")}`}>{label}</p>
+          {sub && <p className={`text-[11px] mt-0.5 truncate ${sunlightMode ? "text-zinc-500" : "text-white/40"}`}>{sub}</p>}
+        </div>
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  )
+
+  const Toggle = ({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) => (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all ${
+        sunlightMode
+          ? active ? "bg-black text-white" : "bg-zinc-100 text-black hover:bg-zinc-200"
+          : active ? "text-white" : "text-white/60 hover:text-white"
+      }`}
+      style={!sunlightMode && active ? { background: "rgba(255,255,255,0.14)", border: "1px solid rgba(255,255,255,0.14)" } : undefined}
+    >
+      {label}
+    </button>
+  )
 
   return (
-    <div className={`flex-1 overflow-y-auto scroll-hidden pb-28 ${sunlightMode ? "bg-white" : "bg-surface"}`}>
+    <div className={`flex-1 overflow-y-auto scroll-hidden pb-28 travel-glow`}>
       <ScreenHeader
         title={t.more}
+        sunlightMode={sunlightMode}
         trailing={<StatusChip isOffline={isOffline} onClick={onSync} />}
       />
 
       <div className="px-5 flex flex-col gap-4 mt-1">
-        {/* Agent Profile Card */}
+        {/* Profile card */}
         <section
-          className={`rounded-[28px] p-5 shadow-sm flex items-center gap-4 ${
-            sunlightMode ? "bg-white border-2 border-black" : "bg-white border border-zinc-200/80"
-          }`}
+          className="rounded-[28px] p-5 flex items-center gap-4"
+          style={sunlightMode ? { background: "#fff", border: "2px solid #000" } : {
+            background: "linear-gradient(145deg, #161922, #0F1117)",
+            border: "1px solid rgba(255,255,255,0.08)",
+            boxShadow: "0 4px 24px rgba(0,0,0,0.4)",
+          }}
         >
           <img
             src={agent.avatarUrl}
             alt={agent.name}
-            className={`w-16 h-16 rounded-full object-cover shadow-sm shrink-0 ${
-              sunlightMode ? "border-2 border-black" : "border-2 border-zinc-100"
-            }`}
+            className="w-16 h-16 rounded-full object-cover shrink-0"
+            style={{ border: sunlightMode ? "2px solid #000" : "1px solid rgba(255,255,255,0.14)" }}
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-zinc-900 truncate">{agent.name}</h2>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
+              <h2 className={`text-base font-bold truncate ${sunlightMode ? "text-black" : "text-white"}`}>{agent.name}</h2>
+              <span
+                className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${sunlightMode ? "bg-zinc-100 text-zinc-700" : "text-white/50"}`}
+                style={sunlightMode ? undefined : { background: "rgba(255,255,255,0.08)" }}
+              >
                 {agent.agentId}
               </span>
             </div>
-            <p className="text-xs font-semibold text-zinc-700 mt-0.5">{agent.role}</p>
-            <p className="text-[11px] text-zinc-400 mt-0.5 truncate">{agent.org}</p>
-            <p className="text-[11px] text-zinc-400 truncate">{agent.cluster}</p>
+            <p className={`text-xs font-semibold mt-0.5 ${sunlightMode ? "text-zinc-700" : "text-white/70"}`}>{agent.role}</p>
+            <p className={`text-[11px] mt-0.5 truncate ${sunlightMode ? "text-zinc-400" : "text-white/35"}`}>{agent.org}</p>
+            <p className={`text-[11px] truncate ${sunlightMode ? "text-zinc-400" : "text-white/35"}`}>{agent.cluster}</p>
           </div>
         </section>
 
-        {/* Ergonomic Field Controls */}
-        <div
-          className={`rounded-[26px] divide-y divide-zinc-100 overflow-hidden shadow-sm ${
-            sunlightMode ? "bg-white border-2 border-black divide-black" : "bg-white border border-zinc-200/80"
-          }`}
-        >
-          {/* Sunlight Mode Row */}
-          <div className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="text-lg p-2 bg-zinc-100 rounded-xl">☀️</span>
-              <div>
-                <p className="text-xs font-bold text-zinc-900">{t.sunlightMode}</p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">{t.outdoorMode}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onToggleSunlight}
-              className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all ${
-                sunlightMode
-                  ? "bg-black text-white hover:bg-zinc-800"
-                  : "bg-zinc-100 text-zinc-800 hover:bg-zinc-200"
-              }`}
-            >
-              {sunlightMode ? "Enabled ✓" : "Enable"}
-            </button>
-          </div>
-
-          {/* Bilingual Language Row */}
-          <div className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="text-lg p-2 bg-zinc-100 rounded-xl">🌍</span>
-              <div>
-                <p className="text-xs font-bold text-zinc-900">Language / Lugha</p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">
-                  {language === "en" ? "Currently English" : "Kwa sasa ni Kiswahili"}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onToggleLanguage}
-              className="text-xs font-bold px-3 py-1.5 rounded-full bg-zinc-900 text-white hover:bg-black uppercase tracking-wider"
-            >
-              {language === "en" ? "Weka Kiswahili" : "Switch English"}
-            </button>
-          </div>
-
-          {/* Field Connectivity Mode */}
-          <div className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="text-lg p-2 bg-zinc-100 rounded-xl">📡</span>
-              <div>
-                <p className="text-xs font-bold text-zinc-900">{t.network}</p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">
-                  {isOffline ? t.offlineActive : t.onlineActive}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onToggleOffline}
-              className={`text-xs font-bold px-3 py-1.5 rounded-full transition-all ${
-                isOffline
-                  ? "bg-amber-100 text-amber-900 hover:bg-amber-200"
-                  : "bg-zinc-100 text-zinc-800 hover:bg-zinc-200"
-              }`}
-            >
-              {isOffline ? "Go Online" : "Go Offline"}
-            </button>
-          </div>
-
-          {/* Sync Center Shortcut */}
+        {/* Controls */}
+        <div className="rounded-[26px] overflow-hidden" style={cardStyle}>
+          <Row
+            icon="☀️"
+            label={t.sunlightMode}
+            sub={t.outdoorMode}
+            action={
+              <Toggle
+                active={sunlightMode}
+                onClick={onToggleSunlight}
+                label={sunlightMode ? (language === "sw" ? "Imewashwa ✓" : "On ✓") : (language === "sw" ? "Washa" : "Enable")}
+              />
+            }
+          />
+          <Row
+            icon="🌍"
+            label="Language / Lugha"
+            sub={language === "en" ? "Currently English" : "Kwa sasa ni Kiswahili"}
+            action={
+              <button
+                type="button"
+                onClick={onToggleLanguage}
+                className={`text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider ${
+                  sunlightMode ? "bg-black text-white" : "text-white"
+                }`}
+                style={sunlightMode ? undefined : { background: "rgba(255,255,255,0.14)", border: "1px solid rgba(255,255,255,0.14)" }}
+              >
+                {language === "en" ? "SW" : "EN"}
+              </button>
+            }
+          />
+          <Row
+            icon="📡"
+            label={t.network}
+            sub={isOffline ? t.offlineActive : t.onlineActive}
+            action={
+              <Toggle
+                active={isOffline}
+                onClick={onToggleOffline}
+                label={isOffline ? (language === "sw" ? "Mtandaoni" : "Go Online") : (language === "sw" ? "Nje ya Mtandao" : "Go Offline")}
+              />
+            }
+          />
           <div
             onClick={onSync}
-            className="p-4 flex items-center justify-between hover:bg-zinc-50 transition-colors cursor-pointer"
+            className="p-4 flex items-center justify-between cursor-pointer transition-colors"
+            style={{ borderBottom: "none" }}
           >
             <div className="flex items-center gap-3">
-              <span className="text-lg p-2 bg-zinc-100 rounded-xl">🔄</span>
+              <span className="text-lg p-2 rounded-xl" style={{ background: sunlightMode ? "#f4f4f4" : "rgba(255,255,255,0.08)" }}>🔄</span>
               <div>
-                <p className="text-xs font-bold text-zinc-900">{t.syncCenterTitle}</p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">{t.manageSync}</p>
+                <p className={`text-xs font-bold ${sunlightMode ? "text-black" : "text-white"}`}>{t.syncCenterTitle}</p>
+                <p className={`text-[11px] mt-0.5 ${sunlightMode ? "text-zinc-500" : "text-white/40"}`}>{t.manageSync}</p>
               </div>
             </div>
-            <span className="text-zinc-400">›</span>
+            <span className={sunlightMode ? "text-black" : "text-white/40"}>›</span>
           </div>
         </div>
 
-        {/* Device Telemetry Card */}
+        {/* Device info */}
         <section
-          className={`rounded-[24px] p-4 text-xs ${
-            sunlightMode ? "bg-white border-2 border-black" : "bg-zinc-100 text-zinc-600"
-          }`}
+          className="rounded-[24px] p-4"
+          style={sunlightMode ? { background: "#f4f4f4", border: "2px solid #000" } : {
+            background: "rgba(255,255,255,0.03)",
+            border: "1px solid rgba(255,255,255,0.07)",
+          }}
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-bold text-[10px] uppercase tracking-wider text-zinc-500">{t.deviceInfo}</span>
-            <span className="font-mono text-[10px] text-emerald-700 font-bold">✓</span>
+          <div className="flex items-center justify-between mb-3">
+            <span className={`font-bold text-[10px] uppercase tracking-wider ${sunlightMode ? "text-zinc-600" : "text-white/35"}`}>
+              {t.deviceInfo}
+            </span>
+            <span className={`font-mono text-[10px] font-bold ${sunlightMode ? "text-emerald-700" : "text-emerald-400"}`}>✓</span>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
-            <div>
-              <span className="opacity-70">Battery: </span>
-              <span className="font-mono font-bold text-zinc-800">
-                {telemetry?.batteryLevel !== undefined ? `${telemetry.batteryLevel}%` : "100% (AC)"}
-              </span>
-            </div>
-            <div>
-              <span className="opacity-70">GPS Sensor: </span>
-              <span className="font-mono font-bold text-zinc-800">High Precision WGS84</span>
-            </div>
-            <div>
-              <span className="opacity-70">Crypto Vault: </span>
-              <span className="font-mono font-bold text-zinc-800">SHA-256 WebCrypto</span>
-            </div>
-            <div>
-              <span className="opacity-70">Target Hub: </span>
-              <span className="font-mono font-bold text-zinc-800">staging-api</span>
-            </div>
+          <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-[11px]">
+            {[
+              [language === "sw" ? "Betri" : "Battery", telemetry?.batteryLevel !== undefined ? `${telemetry.batteryLevel}%` : "100%"],
+              ["GPS", "WGS84"],
+              [language === "sw" ? "Usalama" : "Security", "SHA-256"],
+              ["API", "staging"],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-2">
+                <span className={sunlightMode ? "text-zinc-500" : "text-white/35"}>{k}</span>
+                <span className={`font-mono font-bold ${sunlightMode ? "text-zinc-800" : "text-white/70"}`}>{v}</span>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* Sign Out Action */}
+        {/* Sign out */}
         <button
           type="button"
           onClick={onSignOut}
-          className="w-full py-4 rounded-full border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 font-bold text-xs uppercase tracking-wider active:scale-95 transition-all shadow-sm"
+          className={`w-full py-4 rounded-full font-bold text-xs uppercase tracking-wider active:scale-95 transition-all ${
+            sunlightMode
+              ? "border-2 border-black text-black bg-white hover:bg-zinc-100"
+              : "text-rose-400"
+          }`}
+          style={sunlightMode ? undefined : {
+            background: "rgba(239,68,68,0.08)",
+            border: "1px solid rgba(239,68,68,0.18)",
+          }}
         >
           {t.signOut}
         </button>

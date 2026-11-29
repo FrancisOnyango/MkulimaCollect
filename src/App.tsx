@@ -29,65 +29,45 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("home")
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine)
   const [language, setLanguage] = useState<Language>(() => {
-    try {
-      return (localStorage.getItem("mkulima:lang") as Language) || "en"
-    } catch {
-      return "en"
-    }
+    try { return (localStorage.getItem("mkulima:lang") as Language) || "en" } catch { return "en" }
   })
   const [sunlightMode, setSunlightMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("mkulima:sunlight") === "true"
-    } catch {
-      return false
-    }
+    try { return localStorage.getItem("mkulima:sunlight") === "true" } catch { return false }
   })
   const [outboxCount, setOutboxCount] = useState(0)
 
   const t = translations[language]
 
-  // Track online/offline browser state
   useEffect(() => {
-    const handleOnline = () => setIsOffline(false)
-    const handleOffline = () => setIsOffline(true)
-    window.addEventListener("online", handleOnline)
-    window.addEventListener("offline", handleOffline)
-    return () => {
-      window.removeEventListener("online", handleOnline)
-      window.removeEventListener("offline", handleOffline)
-    }
+    const up = () => setIsOffline(false)
+    const down = () => setIsOffline(true)
+    window.addEventListener("online", up)
+    window.addEventListener("offline", down)
+    return () => { window.removeEventListener("online", up); window.removeEventListener("offline", down) }
   }, [])
 
-  // Poll outbox count
   useEffect(() => {
-    const refreshCount = async () => {
+    const refresh = async () => {
       try {
         const items = await getOutboxItems()
-        const pending = items.filter(i => i.status !== "synced").length
-        setOutboxCount(pending)
-      } catch {
-        // ignore
-      }
+        setOutboxCount(items.filter(i => i.status !== "synced").length)
+      } catch {}
     }
-    void refreshCount()
-    const interval = setInterval(refreshCount, 5000)
-    return () => clearInterval(interval)
+    void refresh()
+    const id = setInterval(refresh, 5000)
+    return () => clearInterval(id)
   }, [])
 
   const toggleLanguage = () => {
     const next: Language = language === "en" ? "sw" : "en"
     setLanguage(next)
-    try {
-      localStorage.setItem("mkulima:lang", next)
-    } catch {}
+    try { localStorage.setItem("mkulima:lang", next) } catch {}
   }
 
   const toggleSunlight = () => {
     const next = !sunlightMode
     setSunlightMode(next)
-    try {
-      localStorage.setItem("mkulima:sunlight", String(next))
-    } catch {}
+    try { localStorage.setItem("mkulima:sunlight", String(next)) } catch {}
   }
 
   const goMain = (nextTab?: Tab) => {
@@ -98,71 +78,73 @@ export default function App() {
   const showNav = screen.id === "main" || screen.id === "farmer-profile" || screen.id === "sync"
 
   return (
-    <div
-      className={`h-[100dvh] max-h-[100dvh] flex items-center justify-center p-0 sm:p-3 overflow-hidden select-none transition-colors ${
-        sunlightMode ? "bg-white text-black sunlight-mode" : "bg-[#E8ECEF] text-zinc-900"
-      }`}
-    >
+    <div className={`h-[100dvh] max-h-[100dvh] flex items-center justify-center p-0 sm:p-4 overflow-hidden select-none transition-colors ${
+      sunlightMode ? "bg-white" : "bg-[#07080D]"
+    }`}>
       <div
         role="application"
         aria-label="MkulimaCollect"
-        className={`relative w-full max-w-[430px] h-full sm:h-[96dvh] sm:max-h-[920px] flex flex-col overflow-hidden sm:rounded-[44px] transition-all ${
+        className={`relative w-full max-w-[430px] h-full sm:h-[96dvh] sm:max-h-[920px] flex flex-col overflow-hidden transition-all ${
           sunlightMode
-            ? "bg-white border-4 border-black shadow-none"
-            : "bg-surface sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.18)] sm:border sm:border-black/10"
-        }`}
+            ? "bg-white border-4 border-black sm:rounded-[44px]"
+            : "bg-[#07080D] sm:rounded-[44px] sm:shadow-[0_40px_80px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.06)]"
+        } ${sunlightMode ? "sunlight-mode" : ""}`}
       >
-        {/* Top status bar */}
-        <div className="shrink-0 h-11 px-5 pt-1.5 flex items-center justify-between z-30 bg-transparent border-b border-black/5">
+        {/* Status bar */}
+        <div className={`shrink-0 h-11 px-5 pt-1.5 flex items-center justify-between z-30 ${
+          sunlightMode ? "bg-white border-b-2 border-black" : "bg-transparent border-b border-white/[0.05]"
+        }`}>
           <div className="flex items-center gap-2">
-            <span className="text-[12px] font-bold tracking-tight text-zinc-900">09:41</span>
+            <span className={`text-[12px] font-bold tracking-tight ${sunlightMode ? "text-black" : "text-white/70"}`}>09:41</span>
             <button
               type="button"
               onClick={() => setIsOffline(o => !o)}
               className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1 transition-all ${
                 isOffline
-                  ? "bg-amber-100 text-amber-900 border border-amber-300"
-                  : "bg-emerald-100 text-emerald-900 border border-emerald-300"
+                  ? sunlightMode ? "bg-amber-100 text-amber-900 border border-amber-400" : "bg-amber-500/15 text-amber-400 border border-amber-500/25"
+                  : sunlightMode ? "bg-emerald-100 text-emerald-900 border border-emerald-400" : "bg-emerald-500/12 text-emerald-400 border border-emerald-500/20"
               }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${isOffline ? "bg-amber-600" : "bg-emerald-600"}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${isOffline ? "bg-amber-500" : "bg-emerald-500 animate-pulse"}`} />
               {isOffline ? (language === "sw" ? "Nje" : "Offline") : (language === "sw" ? "Mtandaoni" : "Live")}
             </button>
           </div>
 
-          <div className="w-16 h-3.5 bg-zinc-900 rounded-full flex items-center justify-end px-1.5">
+          {/* Dynamic island */}
+          <div className={`w-16 h-3.5 rounded-full flex items-center justify-end px-1.5 ${
+            sunlightMode ? "bg-black" : "bg-zinc-900"
+          }`}>
             <span className="w-1 h-1 rounded-full bg-emerald-400" />
           </div>
 
-          <div className="flex items-center gap-1.5 pointer-events-auto">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={toggleSunlight}
               title={t.sunlightMode}
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 transition-all ${
+              className={`text-[10px] font-bold w-7 h-7 rounded-full flex items-center justify-center transition-all ${
                 sunlightMode
-                  ? "bg-black text-white border-2 border-black"
-                  : "bg-white/80 hover:bg-white text-zinc-800 border border-zinc-200 shadow-sm"
+                  ? "bg-black text-white"
+                  : "bg-white/8 hover:bg-white/14 text-white/70"
               }`}
             >
-              <span>{sunlightMode ? "☀️" : "🕶️"}</span>
+              {sunlightMode ? "☀️" : "🕶️"}
             </button>
             <button
               type="button"
               onClick={toggleLanguage}
-              title="Toggle English / Kiswahili"
-              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-white hover:bg-black uppercase tracking-wider shadow-sm transition-all"
+              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider transition-all ${
+                sunlightMode ? "bg-black text-white" : "bg-white/8 hover:bg-white/14 text-white/70"
+              }`}
             >
               {language === "en" ? "SW" : "EN"}
             </button>
           </div>
         </div>
 
-        {/* Primary Screen Area */}
+        {/* Screen area */}
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-          {screen.id === "login" && (
-            <LoginScreen onLogin={() => goMain("home")} />
-          )}
+          {screen.id === "login" && <LoginScreen onLogin={() => goMain("home")} language={language} />}
 
           {screen.id === "main" && (
             <div className="flex-1 flex flex-col overflow-hidden min-h-0">
@@ -194,7 +176,7 @@ export default function App() {
                   isOffline={isOffline}
                   language={language}
                   sunlightMode={sunlightMode}
-                  onToggleOffline={() => setIsOffline(value => !value)}
+                  onToggleOffline={() => setIsOffline(v => !v)}
                   onToggleLanguage={toggleLanguage}
                   onToggleSunlight={toggleSunlight}
                   onSignOut={() => setScreen({ id: "login" })}
@@ -236,7 +218,7 @@ export default function App() {
               isOffline={isOffline}
               language={language}
               sunlightMode={sunlightMode}
-              onToggleOffline={() => setIsOffline(value => !value)}
+              onToggleOffline={() => setIsOffline(v => !v)}
             />
           )}
 
@@ -251,12 +233,13 @@ export default function App() {
           )}
         </div>
 
-        {/* Floating Bottom Navigation Bar */}
+        {/* Floating bottom nav */}
         {showNav && (
           <div className="absolute bottom-5 inset-x-5 z-30 pointer-events-auto">
             <BottomNav
               activeTab={tab}
               language={language}
+              sunlightMode={sunlightMode}
               onTabChange={next => goMain(next)}
               onCollect={() => setScreen({ id: "new-farmer" })}
             />

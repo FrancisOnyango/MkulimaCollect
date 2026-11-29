@@ -30,8 +30,8 @@ export default function SubmitSuccessScreen({
   const coOp = farmerData.cooperative || "Githunguri Dairy Farmers Co-op"
 
   const smsText = language === "sw"
-    ? `Jambo ${farmerName}, usajili wako wa mkulima katika ${coOp} umekamilika chini ya Nambari ya Kumbukumbu ${generatedId}. Ekari zilizorekodiwa: ${acres} (${valueChain}). Afisa wa Nyanjani: Francis O. (MkulimaCollect).`
-    : `Jambo ${farmerName}, your farmer registration with ${coOp} is confirmed under Reference ${generatedId}. Recorded acreage: ${acres} acres (${valueChain}). Field Officer: Francis O. (MkulimaCollect).`
+    ? `Jambo ${farmerName}, usajili wako wa mkulima katika ${coOp} umekamilika chini ya Nambari ya Kumbukumbu ${generatedId}. Ekari zilizorekodiwa: ${acres} (${valueChain}). Afisa wa Nyanjani: Francis O.`
+    : `Hi ${farmerName}, your farmer registration with ${coOp} is confirmed. Reference: ${generatedId}. Acreage: ${acres} ac (${valueChain}). Field Officer: Francis O. (MkulimaCollect)`
 
   const handleCopySms = () => {
     void navigator.clipboard.writeText(smsText)
@@ -39,126 +39,104 @@ export default function SubmitSuccessScreen({
     setTimeout(() => setCopied(false), 3000)
   }
 
+  const cardStyle = sunlightMode
+    ? { background: "#fff", border: "2px solid #000" }
+    : { background: "#111420", border: "1px solid rgba(255,255,255,0.08)", boxShadow: "0 8px 40px rgba(0,0,0,0.5)" }
+
   return (
-    <div className={`flex-1 flex flex-col items-center justify-center px-6 py-8 overflow-y-auto scroll-hidden ${
-      sunlightMode ? "bg-white text-black" : "travel-glow"
-    }`}>
-      {/* Animated Checkmark Badge */}
-      <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-5 shadow-xl relative animate-scaleUp ${
-        sunlightMode ? "bg-black text-white border-2 border-black" : "bg-zinc-900 text-white"
-      }`}>
-        <div className="absolute inset-0 rounded-full bg-emerald-500/20 animate-ping opacity-75" />
-        <svg
-          width="34"
-          height="34"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+    <div className={`flex-1 flex flex-col items-center justify-center px-6 py-8 overflow-y-auto scroll-hidden travel-glow`}>
+      {/* Success badge */}
+      <div className="relative w-20 h-20 rounded-full flex items-center justify-center mb-5">
+        <div className="absolute inset-0 rounded-full animate-ping opacity-30" style={{ background: "rgba(16,185,129,0.4)" }} />
+        <div
+          className="relative w-full h-full rounded-full flex items-center justify-center"
+          style={{
+            background: "linear-gradient(135deg, #10B981, #059669)",
+            boxShadow: "0 8px 32px rgba(16,185,129,0.4), 0 2px 8px rgba(0,0,0,0.3)",
+          }}
         >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
       </div>
 
-      <span className={`text-[10px] font-bold uppercase tracking-[0.2em] mb-1 ${
-        sunlightMode ? "text-black" : "text-emerald-600"
-      }`}>
-        ✓ {t.outboxState} Confirmed
+      <span className={`text-[10px] font-bold uppercase tracking-[0.2em] mb-1 ${sunlightMode ? "text-emerald-700" : "text-emerald-400"}`}>
+        ✓ {t.outboxState}
       </span>
 
-      <h1 className="text-2xl font-bold text-center tracking-tight leading-tight">
+      <h1 className={`text-2xl font-bold text-center tracking-tight leading-tight ${sunlightMode ? "text-black" : "text-white"}`}>
         {t.recordSavedTitle}
       </h1>
 
-      <p className={`text-xs text-center mt-2 max-w-[290px] leading-relaxed ${
-        sunlightMode ? "text-zinc-800" : "text-zinc-500"
-      }`}>
+      <p className={`text-xs text-center mt-2 max-w-[290px] leading-relaxed ${sunlightMode ? "text-zinc-600" : "text-white/40"}`}>
         {t.recordSavedSubtitle}
       </p>
 
-      {/* Field Registration Receipt Bento Card */}
-      <div className={`w-full max-w-[340px] rounded-[28px] p-5 my-5 flex flex-col gap-3 ${
-        sunlightMode ? "bg-white border-2 border-black" : "bg-white border border-zinc-200/80 shadow-sm"
-      }`}>
-        <div className="flex items-center justify-between pb-2.5 border-b border-zinc-100">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+      {/* Receipt card */}
+      <div className="w-full max-w-[340px] rounded-[28px] p-5 my-5 flex flex-col gap-3" style={cardStyle}>
+        <div className="flex items-center justify-between pb-2.5" style={{ borderBottom: `1px solid ${sunlightMode ? "#e5e7eb" : "rgba(255,255,255,0.08)"}` }}>
+          <span className={`text-[10px] font-bold uppercase tracking-wider ${sunlightMode ? "text-zinc-400" : "text-white/35"}`}>
             {t.referenceId}
           </span>
-          <span className="font-mono text-xs font-bold text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded">
+          <span
+            className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${sunlightMode ? "bg-zinc-100 text-zinc-900" : "text-emerald-400"}`}
+            style={sunlightMode ? undefined : { background: "rgba(16,185,129,0.12)" }}
+          >
             {generatedId}
           </span>
         </div>
 
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-zinc-500">{t.targetFarmer}</span>
-          <span className="font-bold text-zinc-800">{farmerName}</span>
-        </div>
+        {[
+          [t.targetFarmer, farmerName],
+          [t.primaryValueChain, `${valueChain} · ${acres} ac`],
+          [t.cooperative, coOp],
+          [t.securityVault, "SHA-256 ✓"],
+        ].map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between text-xs">
+            <span className={sunlightMode ? "text-zinc-500" : "text-white/40"}>{label}</span>
+            <span className={`font-semibold truncate max-w-[180px] ${sunlightMode ? "text-zinc-800" : "text-white/80"}`}>{value}</span>
+          </div>
+        ))}
 
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-zinc-500">{t.primaryValueChain}</span>
-          <span className="font-semibold text-zinc-800">{valueChain} · {acres} Acres</span>
-        </div>
-
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-zinc-500">{t.cooperative}</span>
-          <span className="font-semibold text-zinc-800 truncate max-w-[180px]">{coOp}</span>
-        </div>
-
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-zinc-500">{t.securityVault}</span>
-          <span className="font-semibold text-emerald-700">SHA-256 Validated</span>
-        </div>
-
-        <div className="flex items-center justify-between text-xs pt-1 border-t border-zinc-100">
-          <span className="text-zinc-500">{t.outboxState}</span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70">
+        <div className="flex items-center justify-between text-xs pt-1" style={{ borderTop: `1px solid ${sunlightMode ? "#e5e7eb" : "rgba(255,255,255,0.08)"}` }}>
+          <span className={sunlightMode ? "text-zinc-500" : "text-white/40"}>{t.outboxState}</span>
+          <span
+            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+            style={{ background: "rgba(245,158,11,0.15)", color: "#FCD34D", border: "1px solid rgba(245,158,11,0.25)" }}
+          >
             {t.pendingSyncLabel}
           </span>
         </div>
-
-        {/* Scalable Vector QR Code Graphic */}
-        <div className="mt-2 pt-2 border-t border-zinc-100 flex items-center justify-between">
-          <div className="w-14 h-14 bg-zinc-100 rounded-xl p-1.5 flex items-center justify-center border border-zinc-200">
-            <svg viewBox="0 0 24 24" className="w-full h-full text-zinc-900" fill="currentColor">
-              <path d="M2 2h8v8H2V2zm2 2v4h4V4H4zm-2 10h8v8H2v-8zm2 2v4h4v-4H4zm10-14h8v8h-8V2zm2 2v4h4V4h-4zm-1 9h2v2h-2v-2zm4 0h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 0h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 0h2v2h-2v-2z" />
-            </svg>
-          </div>
-          <div className="text-right">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Digital Field Pass</p>
-            <p className="text-[11px] font-mono font-bold text-zinc-800">Scan to Verify Record</p>
-          </div>
-        </div>
       </div>
 
-      {/* Share / SMS Receipt Button */}
+      {/* SMS receipt */}
       <button
         type="button"
         onClick={handleCopySms}
-        className={`w-full max-w-[340px] py-3.5 px-4 mb-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-          copied
-            ? "bg-emerald-600 text-white"
-            : sunlightMode
-            ? "bg-white text-black border-2 border-black hover:bg-zinc-100"
-            : "bg-white text-zinc-900 border border-zinc-200/90 hover:bg-zinc-50 shadow-sm"
-        }`}
+        className="w-full max-w-[340px] py-3.5 px-4 mb-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2"
+        style={copied
+          ? { background: "linear-gradient(135deg, #10B981, #059669)", color: "#fff", boxShadow: "0 4px 16px rgba(16,185,129,0.4)" }
+          : sunlightMode
+          ? { background: "#fff", color: "#000", border: "2px solid #000" }
+          : { background: "rgba(255,255,255,0.07)", color: "rgba(255,255,255,0.75)", border: "1px solid rgba(255,255,255,0.12)" }
+        }
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
         </svg>
         <span>{copied ? t.smsCopied : t.copySmsReceipt}</span>
       </button>
 
-      {/* Done CTA Button */}
+      {/* Done */}
       <button
         type="button"
         onClick={onDone}
-        className={`w-full max-w-[340px] py-4 rounded-full font-bold text-xs uppercase tracking-wider active:scale-95 transition-all shadow-md ${
-          sunlightMode
-            ? "bg-black text-white hover:bg-zinc-900 border-2 border-black"
-            : "bg-zinc-900 hover:bg-black text-white"
-        }`}
+        className="w-full max-w-[340px] py-4 rounded-full font-bold text-xs uppercase tracking-wider active:scale-95 transition-all text-white"
+        style={sunlightMode
+          ? { background: "#000", border: "2px solid #000" }
+          : { background: "linear-gradient(135deg, #10B981, #059669)", boxShadow: "0 8px 32px rgba(16,185,129,0.3)" }
+        }
       >
         {t.returnDirectory}
       </button>
