@@ -146,6 +146,8 @@ class EvidenceUpload(Base):
     file_size_bytes: Mapped[int] = mapped_column(Integer)
     sha256: Mapped[str | None] = mapped_column(String(128), nullable=True)
     storage_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    s3_quarantine_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    s3_evidence_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="authorized")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -243,3 +245,19 @@ class PlatformScoreJob(Base):
     forwarded: Mapped[bool] = mapped_column(default=False)
     detail: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PromotionOutbox(Base):
+    """Decoupled outbox for async platform promotion — avoids blocking the sync request thread."""
+
+    __tablename__ = "ingestion_promotion_outbox"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    msid: Mapped[str] = mapped_column(String(64), index=True)
+    score: Mapped[bool] = mapped_column(default=False)
+    source_staging_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="pending")  # pending|promoted|dead
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    promoted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

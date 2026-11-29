@@ -8,4 +8,4 @@ COPY app ./app
 ENV PORT=8088
 EXPOSE 8088
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

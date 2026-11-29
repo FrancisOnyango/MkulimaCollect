@@ -422,17 +422,20 @@ def ingest_evidence(
 
 
 def queue_score_job(db: Session, msid: str, staging_id: int, *, score: bool) -> None:
-    detail = forward_canonical(db, msid, score=score)
-    detail["staging_id"] = staging_id
-    forwarded = bool(detail.get("forwarded"))
-    status = "forwarded" if forwarded else ("accepted" if not detail.get("error") else "forward_failed")
+    from .models import PromotionOutbox
+    db.add(PromotionOutbox(
+        msid=msid,
+        score=score,
+        source_staging_id=staging_id,
+        status="pending",
+    ))
     db.add(
         PlatformScoreJob(
             id=new_id("SCORE"),
             msid=msid,
-            status=status,
-            forwarded=forwarded,
-            detail=detail,
+            status="queued",
+            forwarded=False,
+            detail={"staging_id": staging_id, "note": "enqueued_for_async_promotion"},
         )
     )
 

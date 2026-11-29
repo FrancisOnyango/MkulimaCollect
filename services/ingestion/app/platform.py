@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -337,6 +338,38 @@ def score_bodies(
             }
         )
     return bodies
+
+
+def run_promotion_batch(db: Session, limit: int = 20) -> dict[str, int]:
+    """Process pending promotions from PromotionOutbox. Called by the background worker."""
+    from .models import PromotionOutbox
+    pending = db.scalars(
+        select(PromotionOutbox)
+        .where(PromotionOutbox.status == "pending", PromotionOutbox.attempts < 10)
+        .order_by(PromotionOutbox.created_at)
+        .limit(limit)
+    ).all()
+    promoted = failed = 0
+    for item in pending:
+        item.attempts += 1
+        try:
+            detail = forward_canonical(db, item.msid, score=item.score)
+            if detail.get("forwarded") or detail.get("skipped"):
+                item.status = "promoted"
+                item.promoted_at = datetime.now(timezone.utc)
+                promoted += 1
+            else:
+                item.last_error = str(detail.get("error", "unknown"))[:500]
+                if item.attempts >= 10:
+                    item.status = "dead"
+                    failed += 1
+        except Exception as exc:
+            item.last_error = str(exc)[:500]
+            if item.attempts >= 10:
+                item.status = "dead"
+                failed += 1
+    db.flush()
+    return {"promoted": promoted, "failed": failed, "checked": len(pending)}
 
 
 def forward_canonical(db: Session, msid: str, *, score: bool) -> dict[str, Any]:

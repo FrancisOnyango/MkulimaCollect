@@ -27,6 +27,18 @@ class Settings(BaseSettings):
     platform_client_id: str = ""
     platform_client_secret: str = ""
     max_evidence_bytes: int = 15 * 1024 * 1024
+    # S3 evidence storage — leave empty to use local filesystem
+    s3_evidence_bucket: str = ""
+    s3_quarantine_bucket: str = ""
+    aws_region: str = "us-east-1"
+    # CORS — comma-separated list of allowed origins
+    allowed_origins: str = "http://localhost:8443,http://localhost:5173,https://app.mkulimascore.com,https://staging.mkulimascore.com"
+    # Rate limiting
+    rate_limit_enabled: bool = True
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
 
 
 settings = Settings()

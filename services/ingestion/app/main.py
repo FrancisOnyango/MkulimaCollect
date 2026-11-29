@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import logging
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -7,6 +9,9 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
@@ -29,22 +34,50 @@ from .models import (
     utcnow,
 )
 from .pipeline import ENABLED_SECTORS, ingest_evidence, new_id, process_change
-from .platform import platform_hop_status
-from .security import current_principal, hash_password, issue_token, parse_token, Principal
+from .platform import platform_hop_status, run_promotion_batch
+from .security import check_password, current_principal, hash_password, issue_token, parse_token, Principal
+
+logger = logging.getLogger(__name__)
+limiter = Limiter(key_func=get_remote_address, enabled=settings.rate_limit_enabled)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_pipeline()
+
+    async def _promotion_worker() -> None:
+        while True:
+            await asyncio.sleep(60)
+            try:
+                db = SessionLocal()
+                try:
+                    result = run_promotion_batch(db)
+                    db.commit()
+                    if result["checked"] > 0:
+                        logger.info("Promotion worker: %s", result)
+                finally:
+                    db.close()
+            except Exception as exc:
+                logger.error("Promotion worker error: %s", exc)
+
+    task = asyncio.create_task(_promotion_worker())
     yield
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
 
 
 app = FastAPI(title="MkulimaCollect ingestion pipeline", version="0.1.0", lifespan=lifespan)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.cors_origins,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Client-Id"],
+    allow_credentials=True,
 )
 
 
@@ -234,12 +267,13 @@ def health() -> dict:
 
 
 @app.post("/api/v1/auth/login/access-token")
+@limiter.limit("10/minute")
 async def login(request: Request, db: Session = Depends(get_db)) -> dict:
     form = await request.form()
     username = str(form.get("username") or "")
     password = str(form.get("password") or "")
     agent = db.scalar(select(Agent).where(Agent.email == username))
-    if agent is None or agent.password != hash_password(password):
+    if agent is None or not check_password(password, agent.password):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     access = issue_token(agent=agent, kind="access", ttl_seconds=12 * 60 * 60)
     refresh = issue_token(agent=agent, kind="refresh", ttl_seconds=30 * 24 * 60 * 60)
@@ -391,6 +425,12 @@ def sync(
     principal: Principal = Depends(current_principal),
     db: Session = Depends(get_db),
 ) -> dict:
+    device = db.get(MobileDevice, body.device_id)
+    if device is None or device.agent_id != principal.agent_id or device.revoked_at is not None:
+        raise HTTPException(
+            status_code=403,
+            detail="Device not registered or revoked. Call /api/v1/mobile/bootstrap first.",
+        )
     correlation_id = str(uuid.uuid4())
     server_cursor = f"cursor_{int(utcnow().timestamp())}_{uuid.uuid4().hex[:8]}"
     batch = MobileSyncBatch(
@@ -519,9 +559,22 @@ async def upload_evidence_bytes(
     data = await request.body()
     if len(data) > settings.max_evidence_bytes:
         raise HTTPException(status_code=400, detail="Evidence file is too large")
-    path = DATA_DIR / "incoming" / evidence_id
-    path.write_bytes(data)
-    row.storage_path = str(path)
+    if settings.s3_quarantine_bucket:
+        try:
+            import boto3
+            s3 = boto3.client("s3", region_name=settings.aws_region)
+            key = f"quarantine/{evidence_id}"
+            s3.put_object(Bucket=settings.s3_quarantine_bucket, Key=key, Body=data, ContentType=row.mime_type)
+            row.s3_quarantine_key = key
+        except Exception as exc:
+            logger.warning("S3 upload failed for %s: %s — falling back to filesystem", evidence_id, exc)
+            path = DATA_DIR / "incoming" / evidence_id
+            path.write_bytes(data)
+            row.storage_path = str(path)
+    else:
+        path = DATA_DIR / "incoming" / evidence_id
+        path.write_bytes(data)
+        row.storage_path = str(path)
     row.status = "uploaded"
     db.commit()
     return {"evidence_id": evidence_id, "status": "uploaded", "bytes": len(data)}
@@ -537,6 +590,21 @@ def finalize_evidence(
     row = db.get(EvidenceUpload, evidence_id)
     if row is None or row.agent_id != principal.agent_id:
         raise HTTPException(status_code=404, detail="Unknown evidence id")
+    if settings.s3_quarantine_bucket and row.s3_quarantine_key:
+        try:
+            import boto3
+            s3 = boto3.client("s3", region_name=settings.aws_region)
+            s3.head_object(Bucket=settings.s3_quarantine_bucket, Key=row.s3_quarantine_key)
+        except Exception:
+            raise HTTPException(
+                status_code=409,
+                detail="Upload not yet present in S3; retry after client upload completes.",
+            )
+    elif row.storage_path is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Bytes not yet received; PUT to /bytes before finalizing.",
+        )
     row.status = "received"
     row.finalized_at = utcnow()
     payload = {

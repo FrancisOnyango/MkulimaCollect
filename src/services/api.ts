@@ -105,6 +105,37 @@ export async function pushSyncBatch(
   return (await resp.json()) as SyncResponse
 }
 
+export async function fetchBootstrap(deviceId = "mkulima-pwa-01", appVersion = "1.0.0"): Promise<Record<string, any>> {
+  let token = getStoredToken()
+  if (!token) {
+    try {
+      token = await loginAgent()
+    } catch {
+      // offline — fall through to cache
+    }
+  }
+  const headers: Record<string, string> = { "Content-Type": "application/json" }
+  if (token) headers["Authorization"] = `Bearer ${token}`
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/v1/mobile/bootstrap`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ agent_id: "current", device_id: deviceId, app_version: appVersion }),
+    })
+    if (!resp.ok) throw new Error(`Bootstrap ${resp.status}`)
+    const data = await resp.json()
+    const { saveBootstrap } = await import("./db")
+    await saveBootstrap(data)
+    return data as Record<string, any>
+  } catch {
+    const { loadBootstrap } = await import("./db")
+    const cached = await loadBootstrap()
+    if (cached) return cached.data
+    throw new Error("Bootstrap failed and no cached session available")
+  }
+}
+
 export async function computeSha256(data: ArrayBuffer): Promise<string> {
   const hashBuffer = await crypto.subtle.digest("SHA-256", data)
   const hashArray = Array.from(new Uint8Array(hashBuffer))

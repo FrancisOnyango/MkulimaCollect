@@ -8,6 +8,7 @@ import time
 import uuid
 from dataclasses import dataclass
 
+import bcrypt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -30,7 +31,18 @@ class Principal:
 
 
 def hash_password(password: str) -> str:
-    return hashlib.sha256(f"{settings.token_secret}:{password}".encode("utf-8")).hexdigest()
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=12)).decode()
+
+
+def check_password(password: str, hashed: str) -> bool:
+    if hashed.startswith("$2b$") or hashed.startswith("$2a$"):
+        try:
+            return bcrypt.checkpw(password.encode(), hashed.encode())
+        except Exception:
+            return False
+    # Legacy SHA-256 fallback for pre-migration hashes
+    legacy = hashlib.sha256(f"{settings.token_secret}:{password}".encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy, hashed)
 
 
 def issue_token(*, agent: Agent, kind: str, ttl_seconds: int) -> str:

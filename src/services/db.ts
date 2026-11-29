@@ -1,5 +1,22 @@
 import { farmers as initialFarmers, type Farmer } from "../data"
 
+// Full sync lifecycle from spec §8
+export type SyncStatus =
+  | "local_draft"
+  | "queued"
+  | "uploading"
+  | "received"
+  | "validating"
+  | "needs_correction"
+  | "under_review"
+  | "validated"
+  | "canonicalized"
+  | "promoted"
+  | "synced"
+  | "retry"
+  | "conflict"
+  | "failed"
+
 export interface OutboxItem {
   id: string
   entityType: "farmer" | "farmer_identity" | "farm" | "farm_geometry" | "enterprise" | "sector_response" | "evidence"
@@ -8,12 +25,13 @@ export interface OutboxItem {
   operation: "upsert" | "create"
   idempotencyKey: string
   payload: Record<string, any>
-  status: "queued" | "uploading" | "synced" | "retry" | "failed"
+  status: SyncStatus
   createdAt: string
   updatedAt: string
   retryCount: number
   error?: string
   serverResponse?: any
+  serverAckAt?: string
 }
 
 export interface EvidenceRecord {
@@ -29,8 +47,14 @@ export interface EvidenceRecord {
   createdAt: string
 }
 
+export interface BootstrapData {
+  id: "latest"
+  cachedAt: string
+  data: Record<string, any>
+}
+
 const DB_NAME = "mkulima_collect_v1"
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -49,10 +73,39 @@ function openDB(): Promise<IDBDatabase> {
         const store = db.createObjectStore("evidence", { keyPath: "id" })
         store.createIndex("farmerLocalId", "farmerLocalId", { unique: false })
       }
+      if (!db.objectStoreNames.contains("bootstrap")) {
+        db.createObjectStore("bootstrap", { keyPath: "id" })
+      }
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
+}
+
+export async function saveBootstrap(data: Record<string, any>): Promise<void> {
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("bootstrap", "readwrite")
+    const store = tx.objectStore("bootstrap")
+    const req = store.put({ id: "latest", cachedAt: new Date().toISOString(), data })
+    req.onsuccess = () => resolve()
+    req.onerror = () => reject(req.error)
+  })
+}
+
+export async function loadBootstrap(): Promise<BootstrapData | null> {
+  try {
+    const db = await openDB()
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("bootstrap", "readonly")
+      const store = tx.objectStore("bootstrap")
+      const req = store.get("latest")
+      req.onsuccess = () => resolve((req.result as BootstrapData) ?? null)
+      req.onerror = () => reject(req.error)
+    })
+  } catch {
+    return null
+  }
 }
 
 export async function getOutboxItems(): Promise<OutboxItem[]> {
