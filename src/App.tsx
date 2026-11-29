@@ -90,12 +90,23 @@ export default function App() {
             : "bg-[#07080D] sm:rounded-[44px] sm:shadow-[0_40px_80px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.06)]"
         } ${sunlightMode ? "sunlight-mode" : ""}`}
       >
-        {/* Status bar */}
-        <div className={`shrink-0 h-11 px-5 pt-1.5 flex items-center justify-between z-30 ${
-          sunlightMode ? "bg-white border-b-2 border-black" : "bg-transparent border-b border-white/[0.05]"
-        }`}>
+        {/* Status bar — respects top safe area on notched phones */}
+        <div
+          className={`shrink-0 px-4 flex items-center justify-between z-30 ${
+            sunlightMode ? "bg-white border-b-2 border-black" : "bg-transparent border-b border-white/[0.05]"
+          }`}
+          style={{ paddingTop: "max(var(--safe-top), 10px)", paddingBottom: "6px", minHeight: "44px" }}
+        >
           <div className="flex items-center gap-2">
-            <span className={`text-[12px] font-bold tracking-tight ${sunlightMode ? "text-black" : "text-white/70"}`}>09:41</span>
+            <div
+              className="w-6 h-6 rounded-[7px] overflow-hidden shrink-0"
+              style={sunlightMode
+                ? { background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.15)" }
+                : { background: "#FFFFFF", boxShadow: "0 1px 6px rgba(0,0,0,0.5)" }
+              }
+            >
+              <img src="/mkulima-icon.webp" alt="" className="w-full h-full object-cover" />
+            </div>
             <button
               type="button"
               onClick={() => setIsOffline(o => !o)}
@@ -233,9 +244,12 @@ export default function App() {
           )}
         </div>
 
-        {/* Floating bottom nav */}
+        {/* Floating bottom nav — respects bottom safe area on home-indicator phones */}
         {showNav && (
-          <div className="absolute bottom-5 inset-x-5 z-30 pointer-events-auto">
+          <div
+            className="absolute inset-x-4 z-30 pointer-events-auto"
+            style={{ bottom: "max(calc(var(--safe-bottom) + 8px), 20px)" }}
+          >
             <BottomNav
               activeTab={tab}
               language={language}

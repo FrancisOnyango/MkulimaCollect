@@ -74,30 +74,31 @@ export default function LoginScreen({ onLogin, language = "en" }: LoginScreenPro
       <div className="flex-1 flex flex-col justify-between px-6 pt-10 pb-8">
         {/* Branding */}
         <div>
-          <div
-            className="w-14 h-14 rounded-[18px] flex items-center justify-center mb-6"
-            style={{
-              background: "linear-gradient(135deg, #10B981, #059669)",
-              boxShadow: "0 8px 32px rgba(16,185,129,0.4), 0 2px 8px rgba(0,0,0,0.3)",
-            }}
-          >
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-              <path d="M2 17l10 5 10-5"/>
-              <path d="M2 12l10 5 10-5"/>
-            </svg>
+          {/* MkulimaScore logo */}
+          <div className="mb-6 flex items-center gap-3">
+            <div
+              className="w-14 h-14 rounded-[18px] overflow-hidden flex items-center justify-center shrink-0"
+              style={{
+                background: "#FFFFFF",
+                boxShadow: "0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.12)",
+              }}
+            >
+              <img src="/mkulima-icon.webp" alt="MkulimaScore" className="w-full h-full object-cover" />
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-white/35 mb-0.5">
+                MkulimaScore
+              </p>
+              <h1 className="text-[26px] font-bold tracking-[-0.03em] text-white leading-tight">
+                MkulimaCollect
+              </h1>
+            </div>
           </div>
 
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-white/35 mb-1">
-            MkulimaScore
-          </p>
-          <h1 className="text-[34px] font-bold tracking-[-0.03em] text-white leading-tight">
-            MkulimaCollect
-          </h1>
-          <p className="text-white/40 text-xs mt-2">
+          <p className="text-white/40 text-sm leading-relaxed">
             {language === "sw"
-              ? "Zana ya kukusanya data ya kilimo."
-              : "Field data collection for agribusiness officers."}
+              ? "Ingia kuanza kukusanya data ya kilimo."
+              : "Sign in to start collecting field data."}
           </p>
         </div>
 
