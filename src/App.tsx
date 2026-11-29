@@ -95,17 +95,16 @@ export default function App() {
           className={`shrink-0 px-4 flex items-center justify-between z-30 ${
             sunlightMode ? "bg-white border-b-2 border-black" : "bg-transparent border-b border-white/[0.05]"
           }`}
-          style={{ paddingTop: "max(var(--safe-top), 10px)", paddingBottom: "6px", minHeight: "44px" }}
+          style={{ paddingTop: "env(safe-area-inset-top, 10px)", paddingBottom: "6px", minHeight: "44px" }}
         >
           <div className="flex items-center gap-2">
-            <div
-              className="w-6 h-6 rounded-[7px] overflow-hidden shrink-0"
-              style={sunlightMode
-                ? { background: "#FFFFFF", border: "1px solid rgba(0,0,0,0.15)" }
-                : { background: "#FFFFFF", boxShadow: "0 1px 6px rgba(0,0,0,0.5)" }
-              }
-            >
-              <img src="/mkulima-icon.webp" alt="" className="w-full h-full object-cover" />
+            <div className="w-6 h-6 rounded-[7px] overflow-hidden shrink-0">
+              <img
+                src="/mkulima-icon.webp"
+                alt=""
+                className="w-full h-full object-cover"
+                style={sunlightMode ? undefined : { filter: "invert(1) brightness(0.95)" }}
+              />
             </div>
             <button
               type="button"
@@ -248,7 +247,7 @@ export default function App() {
         {showNav && (
           <div
             className="absolute inset-x-4 z-30 pointer-events-auto"
-            style={{ bottom: "max(calc(var(--safe-bottom) + 8px), 20px)" }}
+            style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}
           >
             <BottomNav
               activeTab={tab}

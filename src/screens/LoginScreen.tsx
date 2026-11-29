@@ -76,14 +76,8 @@ export default function LoginScreen({ onLogin, language = "en" }: LoginScreenPro
         <div>
           {/* MkulimaScore logo */}
           <div className="mb-6 flex items-center gap-3">
-            <div
-              className="w-14 h-14 rounded-[18px] overflow-hidden flex items-center justify-center shrink-0"
-              style={{
-                background: "#FFFFFF",
-                boxShadow: "0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.12)",
-              }}
-            >
-              <img src="/mkulima-icon.webp" alt="MkulimaScore" className="w-full h-full object-cover" />
+            <div className="w-14 h-14 rounded-[18px] overflow-hidden flex items-center justify-center shrink-0">
+              <img src="/mkulima-icon.webp" alt="MkulimaScore" className="w-full h-full object-cover" style={{ filter: "invert(1) brightness(0.95)" }} />
             </div>
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-white/35 mb-0.5">
